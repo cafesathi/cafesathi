@@ -737,6 +737,8 @@ function qrSvg(text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + 2} ${r + 2}h1v1h-1z`;
   return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
 }
+const IS_ADMIN_HOST = /^mereallah\./i.test(location.hostname);
+const IS_PUBLIC_HOST = /^(www\.)?cafesathiqr\.com$/i.test(location.hostname);
 const baseUrl = () => location.origin + location.pathname;
 const custLink = (slug, t) => baseUrl() + "#c-" + slug + "-t" + t;
 let timers = [];
@@ -984,7 +986,7 @@ function i18nStart() {
   w.style.cssText = "position:fixed;bottom:12px;inset-inline-start:12px;z-index:9999;font:600 12px system-ui,sans-serif";
   w.innerHTML = `<button id="lgb" aria-label="Language" style="border:0;border-radius:20px;padding:7px 11px;background:var(--card,#fff);color:var(--ink,#222);box-shadow:0 2px 10px #0003;font:600 12px system-ui">Aa · ${LANGS[l] || "Hinglish"}</button><div id="lgm" hidden style="position:absolute;bottom:38px;inset-inline-start:0;background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;box-shadow:0 4px 18px #0004;padding:4px;min-width:130px">${Object.entries(LANGS).map(([k, v]) => `<button data-lg="${k}" style="display:block;width:100%;text-align:start;border:0;background:${k === l ? "#0001" : "transparent"};color:inherit;padding:8px 10px;border-radius:8px;font:600 13px system-ui">${v}</button>`).join("")}</div>`;
   document.body.appendChild(w);
-  const hideIf = () => { w.style.display = /^#(o|k|h|c|r)-|admin|superadmin/i.test(location.hash) || /superadmin/i.test(location.pathname) ? "none" : ""; }; hideIf(); window.addEventListener("hashchange", hideIf);
+  const hideIf = () => { w.style.display = IS_ADMIN_HOST || /^#(o|k|h|c|r)-|admin|superadmin/i.test(location.hash) || /superadmin/i.test(location.pathname) ? "none" : ""; }; hideIf(); window.addEventListener("hashchange", hideIf);
   w.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "lgb") { w.querySelector("#lgm").hidden = !w.querySelector("#lgm").hidden; return; } if (b.dataset.lg) { try { localStorage.setItem("cs_lang", b.dataset.lg); } catch (er) {} location.reload(); } };
 }
 if (document.readyState !== "loading") setTimeout(i18nStart, 0); else document.addEventListener("DOMContentLoaded", i18nStart);
@@ -2047,7 +2049,10 @@ function route() {
   ["--acc", "--onacc", "--acc2"].forEach(p => document.documentElement.style.removeProperty(p));
   let h = decodeURIComponent(location.hash.replace(/^#/, ""));
   if (h === "/admin" || h === "/superadmin" || h === "superadmin") h = "admin";
-  if (h !== "") document.documentElement.removeAttribute("data-landing");
+  /* Super Admin lives ONLY on the private mereallah.* host. Public domain never opens it. */
+  if (IS_ADMIN_HOST) { h = "admin"; if (!document.querySelector('meta[name=robots]')) { const mr = document.createElement("meta"); mr.name = "robots"; mr.content = "noindex,nofollow,noarchive"; document.head.appendChild(mr); } }
+  else if (IS_PUBLIC_HOST && h === "admin") { h = ""; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  if (h !== "")document.documentElement.removeAttribute("data-landing");
   ensureW7form(); document.documentElement.toggleAttribute("data-w7f", h === "" || /^(login|join|join-.*|recover|earn|advertise|team)$/.test(h));
   let m;
   if (h !== "admin" && !window.__mchk) { window.__mchk = 1; rpc("public_settings", {}).then(r => { if (r && r.maintenance === true) { window.__maint = 1; if (!/^(\/?admin|\/superadmin|superadmin)$/.test(location.hash.replace(/^#/, ""))) route(); } }).catch(() => {}); }
@@ -4385,17 +4390,20 @@ async function staffView(slug, kitLogin) {
   /* ---------- live floor: table map ---------- */
   let rnS = null;
   /* ---------- 6E: instant recharge (gateway) ---------- */
-  const SUB_ERR = { gateway_off: "Online payment is not switched on yet. Please pay by UPI below or contact support.", bad_plan: "Choose a valid plan.", too_many: "Too many attempts. Try again in a little while.", cancelled: "Payment was cancelled.", failed: "Payment failed. Nothing was charged. Please try again.", script_load: "Could not open the payment window. Check your internet and try again.", verify: "We could not confirm the payment yet. If money was deducted it will be added automatically, or contact support." };
-  const subDaysL = n => n === 365 ? "Annual" : n === 180 ? "6 Months" : "1 Month";
+  const SUB_ERR = { gateway_off: "Online payment is not switched on yet. Please pay by UPI below or contact support.", bad_plan: "Choose a valid plan.", too_many: "Too many attempts. Try again in a little while.", cancelled: "Payment was cancelled.", failed: "Payment failed. Nothing was charged. Please try again.", script_load: "Could not open the payment window. Check your internet and try again.", use_upgrade: "To move to Smart System, use the Upgrade button. It adjusts for your unused days.", downgrade_later: "You can move to Digital Menu after your current plan ends.", no_upgrade: "Upgrade is not available right now. Contact CafeSathi support.", verify: "We could not confirm the payment yet. If money was deducted it will be added automatically, or contact support." };
+  const subDaysL = n => n === 365 ? "Annual" : n === 180 ? "6 Months" : "29 Days";
   function subHtml() {
     const q = rnS && rnS.sub; if (!q || !q.plans) return "";
     const pl = rnS.plan || "menu", dy = rnS.sdays || 30, price = (p, n) => q.plans[p]["d" + n], on = q.gateway && q.gateway.enabled;
-    const card = (p, t, sb) => `<button class="subp ${pl === p ? "on" : ""}" data-act="subplan" data-p="${p}"><b>${t}</b><span>₹${price(p, 30)}<small>/mo</small></span><em>${sb}</em></button>`;
+    const card = (p, t, sb) => `<button class="subp ${pl === p ? "on" : ""}" data-act="subplan" data-p="${p}"><b>${t}</b><span>₹${price(p, 30)}<small>/29 days</small></span><em>${sb}</em></button>`;
     const dbtn = n => `<button class="subd ${dy === n ? "on" : ""}" data-act="subdays" data-n="${n}"><b>${subDaysL(n)}</b><span>₹${price(pl, n)}</span>${n > 30 ? `<small>Save ${Math.round((1 - price(pl, n) / (price(pl, 30) * (n / 30))) * 100)}%</small>` : ""}</button>`;
+    const act = q.status === "active", up = q.upgrade || {}, upg = act && q.mode === "menu" && pl === "smart", lock = act && q.mode === "smart" && pl === "menu";
+    const upBox = upg ? (up.eligible ? `<div class="card good" style="margin:8px 0"><b>Upgrade to Smart System</b><div class="sm" style="margin-top:4px">Smart System ₹${up.smart_price}<br>Credit for your ${up.remaining_days} unused day${up.remaining_days === 1 ? "" : "s"}: −₹${up.credit}<br>Payment gateway fee: +₹${up.fee}<br><b>You pay ₹${up.payable} today</b>. Smart System runs for 29 days from now.</div></div>` : `<div class="card" style="margin:8px 0"><div class="sm">${up.reason === "long_plan" ? "You have a long plan running. To move to Smart System, contact CafeSathi support on 9813231752." : "Upgrade is not available right now. Contact CafeSathi support on 9813231752."}</div></div>`) : "";
+    const lockBox = lock ? `<div class="card" style="margin:8px 0"><div class="sm">You can move to Digital Menu after your current Smart System plan ends.</div></div>` : "";
     return `<div class="card subbox" style="margin-top:12px;text-align:left"><h3 style="margin:0 0 8px">Choose your plan</h3><div class="subg">${card("menu", "Digital Menu", "QR menu + ordering")}${card("smart", "Smart System", "Full POS, kitchen, staff")}</div>
-      <div class="subg3">${[30, 180, 365].map(dbtn).join("")}</div>
+      ${upg || lock ? upBox + lockBox : `<div class="subg3">${[30, 180, 365].map(dbtn).join("")}</div>`}
       ${rnS.serr ? `<div class="err">${esc(rnS.serr)}</div>` : ""}${rnS.sok ? `<div class="card good" style="margin:8px 0"><b>Payment received. Your cafe is unlocked.</b></div>` : ""}
-      ${on ? `<button class="blk paygo" data-act="subpay" ${rnS.sbusy ? "disabled" : ""}>${rnS.sbusy ? "Please wait..." : "Pay ₹" + price(pl, dy) + " & Activate Instantly"}</button><p class="xs mut" style="margin:6px 0 0">Secure payment by ${esc(q.gateway.provider === "cashfree" ? "Cashfree" : "Razorpay")}. Your plan extends the moment payment is confirmed.</p>` : `<p class="sm mut" style="margin:8px 0 0">Online payment will be available soon. Pay by UPI below and your plan is extended after verification.</p>`}</div>`;
+      ${on && lock ? "" : on && upg && !up.eligible ? "" : on ? `<button class="blk paygo" data-act="subpay" ${rnS.sbusy ? "disabled" : ""}>${rnS.sbusy ? "Please wait..." : upg ? "Pay ₹" + up.payable + " & Upgrade Now" : "Pay ₹" + price(pl, dy) + " & Activate Instantly"}</button><p class="xs mut" style="margin:6px 0 0">Secure payment by ${esc(q.gateway.provider === "cashfree" ? "Cashfree" : "Razorpay")}. Your plan extends the moment payment is confirmed.</p>` : `<p class="sm mut" style="margin:8px 0 0">Online payment will be available soon. Pay by UPI below and your plan is extended after verification.</p>`}</div>`;
   }
   function expRepHtml() {
     if (!rnS) return ""; const r = rnS.rep;
@@ -4410,7 +4418,9 @@ async function staffView(slug, kitLogin) {
   async function subPay() {
     const plan = rnS.plan || "menu", days = rnS.sdays || 30; rnS.sbusy = true; rnS.serr = ""; rnS.sok = false; rnDraw();
     try {
-      const o = await rpc("owner_sub_order", { p_slug: slug, p_pin: pin, p_plan: plan, p_days: days });
+      const qq = rnS.sub || {}, isUp = qq.status === "active" && qq.mode === "menu" && plan === "smart";
+      const o = isUp ? await rpc("owner_upgrade_order", { p_slug: slug, p_pin: pin }) : await rpc("owner_sub_order", { p_slug: slug, p_pin: pin, p_plan: plan, p_days: days });
+      if (o && o.error) throw new Error(o.error);
       const g = await csPay({ action: "create", id: o.id });
       if (g.provider === "razorpay") {
         await loadScript("https://checkout.razorpay.com/v1/checkout.js");
@@ -4445,7 +4455,7 @@ async function staffView(slug, kitLogin) {
   function rnHtml() {
     if (!rnS) return "";
     if (rnS.loading) return '<div class="card" style="margin-top:12px">Loading...</div>';
-    const info = rnS.info || {}, fee = rnS.fee || 0, pr = rnS.prices || {}, rnAmt = n => pr["d" + n] != null ? pr["d" + n] : Math.round(fee * n / 30), opt = n => `<option value="${n}" ${rnS.days === n ? "selected" : ""}>${n === 365 ? "1 year" : n === 180 ? "6 months" : "1 month"} - Rs ${rnAmt(n)}</option>`;
+    const info = rnS.info || {}, fee = rnS.fee || 0, pr = rnS.prices || {}, rnAmt = n => pr["d" + n] != null ? pr["d" + n] : Math.round(fee * n / 30), opt = n => `<option value="${n}" ${rnS.days === n ? "selected" : ""}>${n === 365 ? "1 year" : n === 180 ? "6 months" : "29 days"} - Rs ${rnAmt(n)}</option>`;
     const st = { pending: "Waiting for verification", approved: "Approved", rejected: "Rejected" };
     return subHtml() + (d && d.cafe && !d.cafe.open ? expRepHtml() : "") + `<div class="card" style="margin-top:12px;text-align:left"><h3>${rnS.sub && rnS.sub.gateway && rnS.sub.gateway.enabled ? "Or pay by UPI and submit the UTR" : "Renew Plan"}</h3>
       ${info.upi ? `<p class="sm mut">1. Pay by UPI to <b>${esc(info.upi)}</b> (${esc(info.payee || "CafeSathi")}).<br>2. Enter the UPI Transaction ID (UTR) below.<br>3. We verify it and extend your plan.</p>` : `<p class="sm mut">Payment details will be shared by CafeSathi support on WhatsApp. After paying, enter the UPI Transaction ID (UTR) below.</p>`}
