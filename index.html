@@ -2071,6 +2071,7 @@ function route() {
   if (h === "earn") return earnView();
   if (h === "advertise") return advertiseView();
   if (h === "login") return loginView();
+  if (/^(privacy|terms|refund|contact)$/.test(h)) return legalView(h);
   return homeView();
 }
 window.addEventListener("hashchange", route);
@@ -3706,8 +3707,8 @@ function homeView() {
 
     <footer class="f9"><i class="wv" aria-hidden="true"></i><div class="in"><div class="g9">
       <div class="f1"><img class="mk" src="${IMG8.mark}" alt="CafeSathiQR logo"><div class="nm9">CafeSathi<b>QR</b></div><div class="sl">Your Trust. Our Guidance. Your Future.</div><i class="ln"></i><p>Smart QR OS for Cafés, Restaurants, Sweet Shops, Hotels, PGs, Libraries, Gyms &amp; Parking.</p><h4>Follow Us</h4><div class="so">${SOC8.map(x => { const u = ((C.social || []).find(s => s && httpsOnly(s.u) && new RegExp(x[0], "i").test(s.n || "")) || {}).u; return `<a class="${x[1]}" href="${u ? esc(u) : "#"}" ${u ? 'target="_blank" rel="noopener"' : 'data-w="soon"'} aria-label="${x[0]}"><svg viewBox="0 0 24 24" fill="currentColor">${x[2]}</svg></a>`; }).join("")}</div></div>
-      <div class="rt"><div class="gc"><div class="fc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#3B82F6"/></svg><span>Quick Links</span><i class="cv">⌄</i></button><div class="fb"><a href="#w7h">Home<i class="ar">›</i></a><a href="#w7f">Features<i class="ar">›</i></a><a href="#w7p">Pricing<i class="ar">›</i></a><a href="#w7ac">Academy<i class="ar">›</i></a></div></div><div class="fc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M10 17h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3z" fill="#60A5FA" stroke="#60A5FA"/></svg><span>Our Solutions</span><i class="cv">⌄</i></button><div class="fb"><a href="#join">Cafés &amp; Restaurants<i class="ar">›</i></a><a href="#w7c">Hotels &amp; PGs<i class="ar">›</i></a><a href="#w7c">Libraries, Gyms &amp; Parking<i class="ar">›</i></a><a href="#earn">Partner Program<i class="ar">›</i></a></div></div><div class="fc sc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#60A5FA" stroke-width="2"/><rect x="3" y="13" width="4" height="6" rx="2" fill="#3B82F6"/><rect x="17" y="13" width="4" height="6" rx="2" fill="#3B82F6"/></svg><span>Support &amp; Contact</span><i class="cv">⌄</i></button><div class="fb"><a href="https://wa.me/${CONTACT}" target="_blank" rel="noopener">Help Center<i class="ar">›</i></a><a href="#" data-w="soon">Privacy Policy<i class="ar">›</i></a><a href="#" data-w="soon">Terms &amp; Conditions<i class="ar">›</i></a><a href="https://wa.me/${CONTACT}" target="_blank" rel="noopener">Contact Us<i class="ar">›</i></a><a class="ct" href="mailto:contact@cafesathi.com"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#3B82F6"/><path d="m3 7 9 6 9-6" fill="none" stroke="#fff" stroke-width="2"/></svg>contact@cafesathi.com</a><a class="ct" href="tel:+919813231752"><svg viewBox="0 0 24 24"><path d="M6.6 2h3l1.5 5-2 1.5a12 12 0 0 0 6.4 6.4L17 13l5 1.5v3a3 3 0 0 1-3 3A17 17 0 0 1 3 5a3 3 0 0 1 3.6-3z" fill="#3B82F6"/></svg>+91 98132 31752</a><div class="rz d"><small>Secure Payments Powered by <b>Razorpay</b></small><div class="pb"><span>UPI</span><span>Debit/Credit Cards</span><span>Net Banking</span><span>Supported Wallets</span></div></div></div></div></div><div class="rz t"><small>Secure Payments Powered by <b>Razorpay</b></small><div class="pb"><span>UPI</span><span>Debit/Credit Cards</span><span>Net Banking</span><span>Supported Wallets</span></div></div></div></div>
-      <div class="b9"><span>© ${new Date().getFullYear()} CafeSathi. All rights reserved.</span><span class="mid"><a href="#" data-w="soon">Privacy Policy</a><a href="#" data-w="soon">Terms &amp; Conditions</a></span><span>Made with ❤️ for Smart Businesses</span>${reg ? `<span class="rg">${esc(reg)}</span>` : ""}</div></div></footer></div>`;
+      <div class="rt"><div class="gc"><div class="fc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#3B82F6"/></svg><span>Quick Links</span><i class="cv">⌄</i></button><div class="fb"><a href="#w7h">Home<i class="ar">›</i></a><a href="#w7f">Features<i class="ar">›</i></a><a href="#w7p">Pricing<i class="ar">›</i></a><a href="#w7ac">Academy<i class="ar">›</i></a></div></div><div class="fc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M10 17h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3z" fill="#60A5FA" stroke="#60A5FA"/></svg><span>Our Solutions</span><i class="cv">⌄</i></button><div class="fb"><a href="#join">Cafés &amp; Restaurants<i class="ar">›</i></a><a href="#w7c">Hotels &amp; PGs<i class="ar">›</i></a><a href="#w7c">Libraries, Gyms &amp; Parking<i class="ar">›</i></a><a href="#earn">Partner Program<i class="ar">›</i></a></div></div><div class="fc sc"><button class="fh" data-w="ftg" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#60A5FA" stroke-width="2"/><rect x="3" y="13" width="4" height="6" rx="2" fill="#3B82F6"/><rect x="17" y="13" width="4" height="6" rx="2" fill="#3B82F6"/></svg><span>Support &amp; Contact</span><i class="cv">⌄</i></button><div class="fb"><a href="https://wa.me/${CONTACT}" target="_blank" rel="noopener">Help Center<i class="ar">›</i></a><a href="#privacy">Privacy Policy<i class="ar">›</i></a><a href="#terms">Terms &amp; Conditions<i class="ar">›</i></a><a href="#refund">Refund &amp; Cancellation<i class="ar">›</i></a><a href="#contact">Contact Us<i class="ar">›</i></a><a class="ct" href="mailto:support.cafesathiqr@gmail.com"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#3B82F6"/><path d="m3 7 9 6 9-6" fill="none" stroke="#fff" stroke-width="2"/></svg>support.cafesathiqr@gmail.com</a><a class="ct" href="tel:+919813231752"><svg viewBox="0 0 24 24"><path d="M6.6 2h3l1.5 5-2 1.5a12 12 0 0 0 6.4 6.4L17 13l5 1.5v3a3 3 0 0 1-3 3A17 17 0 0 1 3 5a3 3 0 0 1 3.6-3z" fill="#3B82F6"/></svg>+91 98132 31752</a><div class="rz d"><small>Secure Payments Powered by <b>Razorpay</b></small><div class="pb"><span>UPI</span><span>Debit/Credit Cards</span><span>Net Banking</span><span>Supported Wallets</span></div></div></div></div></div><div class="rz t"><small>Secure Payments Powered by <b>Razorpay</b></small><div class="pb"><span>UPI</span><span>Debit/Credit Cards</span><span>Net Banking</span><span>Supported Wallets</span></div></div></div></div>
+      <div class="b9"><span>© ${new Date().getFullYear()} CafeSathi. All rights reserved.</span><span class="mid"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms &amp; Conditions</a><a href="#refund">Refund Policy</a></span><span>Made with ❤️ for Smart Businesses</span>${reg ? `<span class="rg">${esc(reg)}</span>` : ""}</div></div></footer></div>`;
     wire();
   }
   function langPop() {
@@ -6968,6 +6969,113 @@ function adminLogin(err) {
   });
 }
 route();
+
+/* =====================================================
+   LEGAL PAGES (#privacy #terms #refund #contact) - public, static
+   ===================================================== */
+function lgData() {
+const LG_MAIL = "support.cafesathiqr@gmail.com";
+const LG_TEL = "+91 98132 31752";
+const LG_UPD = "23 December 2026";
+const LG_NAV = [["privacy", "Privacy Policy"], ["terms", "Terms & Conditions"], ["refund", "Refund & Cancellation"], ["contact", "Contact Us"]];
+const LG_PAGES = {
+  privacy: ["Privacy Policy", `
+<p>CafeSathiQR ("CafeSathi", "we", "us") is a QR ordering and business-management service for cafes, restaurants, sweet shops, reading libraries and similar businesses. It is operated by Mohd Iklas as proprietor and is available at cafesathiqr.com. This policy explains what we collect and how we use it.</p>
+<h2>1. What we collect</h2>
+<ul><li><b>Business owners and staff:</b> name, mobile number, email address, business name, menu, prices, and the login details needed to run the panel.</li>
+<li><b>Customers of a cafe:</b> name and mobile number, only when they place an order or join a loyalty or library programme at that business.</li>
+<li><b>Orders and usage:</b> items ordered, table number, order status and basic usage data needed to run the service.</li></ul>
+<h2>2. How we use it</h2>
+<ul><li>To run QR ordering, billing, kitchen and loyalty features.</li><li>To activate, renew and support subscription plans.</li><li>To keep the service secure and prevent misuse.</li><li>To contact you about your account or support request.</li></ul>
+<h2>3. Payments</h2>
+<p>Subscription payments to CafeSathi are processed by Razorpay (UPI, cards, net banking and wallets). We never see or store your card number, UPI PIN, CVV or OTP. Payments that a customer makes to a cafe for food go directly to that cafe's own UPI or counter; CafeSathi does not hold that money.</p>
+<h2>4. Who can see your data</h2>
+<p>A cafe owner sees only their own customers and orders. We do not sell or rent personal data. We share data only with service providers needed to run CafeSathi (for example our database and hosting provider, and Razorpay for payments), or when required by law.</p>
+<h2>5. Security</h2>
+<p>Data is stored with a managed database provider over encrypted connections, with access rules that separate one business from another. No system is perfectly secure, so please keep your passwords and PINs private.</p>
+<h2>6. Your choices</h2>
+<p>You can ask us to correct or delete your personal data by writing to ${LG_MAIL}. We will respond within 7 working days. Some records, such as invoices and payments, may be kept as long as the law requires.</p>
+<h2>7. Children</h2>
+<p>CafeSathi is meant for businesses and their customers. We do not knowingly collect data from children under 13.</p>
+<h2>8. Changes</h2>
+<p>We may update this policy. The date at the top shows the latest version.</p>
+<h2>9. Contact</h2>
+<p>Email ${LG_MAIL} or call ${LG_TEL}.</p>`],
+  terms: ["Terms & Conditions", `
+<p>By using cafesathiqr.com or the CafeSathi panels you agree to these terms. CafeSathiQR is operated by Mohd Iklas as proprietor.</p>
+<h2>1. The service</h2>
+<p>CafeSathi is a software service. It provides QR table ordering, a digital menu, billing tools, kitchen and staff panels, loyalty and reading-library tools. It is delivered online. There is no physical product and nothing is shipped.</p>
+<h2>2. Accounts</h2>
+<p>You must give correct details and keep your password and PIN private. You are responsible for activity under your account and for your staff's use.</p>
+<h2>3. Plans and payment</h2>
+<ul><li>Plans (for example Digital Menu and Smart System) are <b>prepaid</b>. The price, GST if applicable and the number of days are shown before you pay.</li>
+<li>A standard plan runs for <b>29 days</b> from activation. Longer plans run for the days shown at checkout.</li>
+<li>There is <b>no automatic renewal</b>. When a plan ends the service stops until you recharge.</li>
+<li>The service is activated automatically once the payment is confirmed by our payment partner Razorpay, normally within a few minutes.</li>
+<li>If you upgrade from Digital Menu to Smart System during an active plan, the value of your unused days is credited and a small payment-gateway fee may be added. The amount is shown before you pay.</li></ul>
+<h2>4. Cafe orders and menu</h2>
+<p>Each business is responsible for its own menu, prices, taxes, food quality, orders and customer dealings. CafeSathi is not a party to the sale between a cafe and its customers and does not collect that money.</p>
+<h2>5. Acceptable use</h2>
+<p>You must not misuse the service, break the law, upload unlawful or infringing content, attempt to access other businesses' data, or interfere with the platform. We may suspend an account that does.</p>
+<h2>6. Availability</h2>
+<p>We work to keep CafeSathi available but cannot promise it will always be uninterrupted. Planned maintenance or events beyond our control may cause short breaks.</p>
+<h2>7. Liability</h2>
+<p>To the extent permitted by law, CafeSathi is not liable for indirect or business losses, and our total liability for any claim is limited to the amount you paid us for the current plan.</p>
+<h2>8. Refunds</h2>
+<p>See our Refund & Cancellation Policy.</p>
+<h2>9. Governing law</h2>
+<p>These terms are governed by the laws of India.</p>
+<h2>10. Contact</h2>
+<p>${LG_MAIL} · ${LG_TEL}</p>`],
+  refund: ["Refund & Cancellation Policy", `
+<p>This policy covers payments you make to CafeSathi for subscription plans. It does not cover food or services you buy from a cafe; for those, please contact that cafe.</p>
+<h2>1. Cancellation</h2>
+<p>There is no auto-renewal, so there is nothing to cancel. Simply do not recharge and the plan ends on its expiry date. Your plan stays active until then.</p>
+<h2>2. Refunds on subscription plans</h2>
+<p>Because the service is activated instantly and is prepaid, a plan that has been activated is generally <b>not refundable</b>. We refund in these cases:</p>
+<ul><li><b>Payment taken but plan not activated:</b> if money is debited and your plan is not activated, we will either activate it or refund the full amount.</li>
+<li><b>Duplicate payment:</b> if you are charged twice for the same plan, the extra amount is refunded.</li>
+<li><b>Technical failure on our side</b> that stops you using a paid plan for a long period and which we cannot fix.</li></ul>
+<h2>3. How to ask for a refund</h2>
+<p>Email ${LG_MAIL} or call ${LG_TEL} within 7 days of the payment. Please include your cafe name, registered mobile number, the amount and the date, and a screenshot or the payment ID. We will reply within 2 working days.</p>
+<h2>4. Refund timeline</h2>
+<p>Approved refunds are sent to the original payment method through Razorpay. They normally reach your account in <b>5 to 7 working days</b>, depending on your bank.</p>
+<h2>5. Failed payments</h2>
+<p>If a payment fails but money is deducted, the bank or Razorpay usually returns it automatically within 5 to 7 working days. If it does not, contact us.</p>`],
+  contact: ["Contact Us", `
+<p>Questions about your plan, a payment, or how CafeSathi works? We are happy to help.</p>
+<div class="lgc"><div><span>Phone / WhatsApp</span><b><a href="tel:+919813231752">${LG_TEL}</a></b></div>
+<div><span>Email</span><b><a href="mailto:${LG_MAIL}">${LG_MAIL}</a></b></div>
+<div><span>Website</span><b>cafesathiqr.com</b></div>
+<div><span>Business</span><b>CafeSathiQR, operated by Mohd Iklas</b></div></div>
+<h2>Response time</h2>
+<p>We reply to emails and messages within 2 working days. For payment problems please include your cafe name, registered mobile number and the payment ID or a screenshot.</p>
+<p><a class="lgb" href="https://wa.me/919813231752" target="_blank" rel="noopener">Chat on WhatsApp</a></p>`]
+};
+return { LG_PAGES, LG_NAV, LG_UPD };
+}
+function legalView(k) {
+  const { LG_PAGES, LG_NAV, LG_UPD } = lgData();
+  const P = LG_PAGES[k]; if (!P) return homeView();
+  document.title = P[0] + " | CafeSathiQR"; window.scrollTo(0, 0);
+  const nav = LG_NAV.map(([id, t]) => `<a href="#${id}"${id === k ? ' class="on"' : ""}>${t}</a>`).join("");
+  app.innerHTML = `<style>
+.lg{max-width:780px;margin:0 auto;padding:18px 16px 56px;min-height:100vh;box-sizing:border-box;background:#fff;font:15px/1.65 Inter,system-ui,sans-serif;color:#0F172A}
+.lg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.lg-top a{color:#1D4ED8;font-weight:700;text-decoration:none}
+.lg h1{font-size:28px;line-height:1.2;margin:6px 0 4px}
+.lg h2{font-size:17px;margin:22px 0 6px}
+.lg p,.lg li{color:#334155}.lg ul{padding-left:20px;margin:6px 0}.lg li{margin:4px 0}
+.lg .upd{color:#64748B;font-size:13px;margin-bottom:12px}
+.lg-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.lg-nav a{padding:7px 12px;border-radius:999px;background:#EEF2FF;color:#1E3A8A;font-weight:600;font-size:13px;text-decoration:none}
+.lg-nav a.on{background:#1D4ED8;color:#fff}
+.lgc{display:grid;gap:10px;margin:14px 0}.lgc div{background:#F1F5F9;border-radius:12px;padding:12px 14px}
+.lgc span{display:block;color:#64748B;font-size:12px;text-transform:uppercase;letter-spacing:.06em}.lgc b{font-size:16px;word-break:break-word}
+.lg a{color:#1D4ED8}.lgb{display:inline-block;background:#16A34A;color:#fff!important;padding:11px 18px;border-radius:12px;font-weight:700;text-decoration:none}
+@media(prefers-color-scheme:dark){.lg{background:#0F172A;color:#E2E8F0}.lg p,.lg li{color:#CBD5E1}.lgc div{background:#1E293B}.lg-nav a{background:#1E293B;color:#BFDBFE}.lg-nav a.on{background:#2563EB;color:#fff}.lg a{color:#93C5FD}}
+</style><div class="lg"><div class="lg-top"><a href="#">← CafeSathiQR</a><span class="upd">Updated ${LG_UPD}</span></div><nav class="lg-nav">${nav}</nav><h1>${P[0]}</h1>${P[1]}</div>`;
+}
 
 </script>
 </body>
