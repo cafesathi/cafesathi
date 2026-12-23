@@ -4417,12 +4417,12 @@ async function staffView(slug, kitLogin) {
     return false;
   }
   async function subPay() {
-    const plan = rnS.plan || "menu", days = rnS.sdays || 30; rnS.sbusy = true; rnS.serr = ""; rnS.sok = false; rnDraw();
+    const plan = rnS.plan || "menu", days = rnS.sdays || 30; rnS.sbusy = true; rnS.serr = ""; rnS.sok = false; rnDraw(); let stg = "start", gp = "";
     try {
       const qq = rnS.sub || {}, isUp = qq.status === "active" && qq.mode === "menu" && plan === "smart";
-      const o = isUp ? await rpc("owner_upgrade_order", { p_slug: slug, p_pin: pin }) : await rpc("owner_sub_order", { p_slug: slug, p_pin: pin, p_plan: plan, p_days: days });
+      stg = "order"; const o = isUp ? await rpc("owner_upgrade_order", { p_slug: slug, p_pin: pin }) : await rpc("owner_sub_order", { p_slug: slug, p_pin: pin, p_plan: plan, p_days: days });
       if (o && o.error) throw new Error(o.error);
-      const g = await csPay({ action: "create", id: o.id });
+      stg = "create"; const g = await csPay({ action: "create", id: o.id }); gp = String(g && g.provider); stg = "checkout";
       if (g.provider === "razorpay") {
         await loadScript("https://checkout.razorpay.com/v1/checkout.js");
         await new Promise((res, rej) => { const z = new Razorpay({ key: g.key_id, order_id: g.order_id, amount: g.amount * 100, currency: "INR", name: "CafeSathi", description: (plan === "smart" ? "Smart System " : "Digital Menu ") + subDaysL(days), theme: { color: "#2563EB" }, prefill: { name: d.cafe.name },
@@ -4436,7 +4436,7 @@ async function staffView(slug, kitLogin) {
       }
       const ok = await subWait(o.id); rnS.sbusy = false;
       if (ok) { rnS.sok = true; await load(); rnS = Object.assign(rnS || {}, { sok: true }); rnDraw(); } else rnS.serr = SUB_ERR.verify;
-    } catch (e) { rnS.sbusy = false; rnS.serr = (SUB_ERR[e.message] || (e.message === "gateway_off" ? SUB_ERR.gateway_off : "Payment could not be completed.")) + (e.rz ? " [" + e.rz + "]" : ""); }
+    } catch (e) { rnS.sbusy = false; rnS.serr = (SUB_ERR[e.message] || (e.message === "gateway_off" ? SUB_ERR.gateway_off : "Payment could not be completed.")) + " [b3 " + stg + " " + gp + " " + String(e.message).slice(0, 60) + (e.rz ? " | " + e.rz : "") + "]"; }
     rnDraw();
   }
   let cdFired = false;
