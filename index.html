@@ -729,6 +729,42 @@ html[data-role=staff] #shdr{background:linear-gradient(135deg,#0A1931,#13294B)!i
 .cx .hxs{background:rgba(11,25,44,.72);backdrop-filter:blur(4px)}
 .npb{display:grid;gap:8px;margin:4px 0 10px}.npg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.npg button{border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:700;border:1.5px solid var(--bd,#E2E8F0);background:#fff;color:#64748b;box-shadow:none}.npg .npgh{background:#EFF6FF}.npg button.on{background:#2563EB;border-color:#2563EB;color:#fff}.npg .npc.on{background:#10B981;border-color:#10B981}
 .cx .hxc small{color:#e8edf5;opacity:1}
+/* b8 customer layout: compact, like the 8-screen mockup */
+.cx .grt{display:none}
+.cx .tbg{margin:10px 0 8px;padding:9px 12px}.cx .tbg b{font-size:14px}
+.cx .hxm{aspect-ratio:2.2/1}.cx .hxc b{font-size:20px}
+.cx .stc2{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:linear-gradient(135deg,#FFF1CC,#FBDD8E);border:1px solid #F0C75E;color:#3a2306;margin:0 0 6px}
+.cx .stc2 .cr{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#B7791F}.cx .stc2 .cr .ic{width:26px;height:26px}.cx .stc2 .stA{display:flex;flex-direction:column;line-height:1.15}.cx .stc2 small{font-size:11px;opacity:.8}.cx .stc2 b{font-size:15px}
+.cx .stc2 .stB{margin-left:auto;text-align:right;display:flex;flex-direction:column;line-height:1.15;font-size:12px}.cx .stc2 .gf{width:30px;height:30px;border-radius:9px;background:#F5A524;color:#fff;display:grid;place-items:center}.cx .stc2 .gf .ic{width:18px;height:18px}
+.cx .sh2 h2{font-size:17px}
+.cx .cgrid{display:grid;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc((100% - 20px)/3);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}.cx .cgrid::-webkit-scrollbar{display:none}
+.cx .cg{scroll-snap-align:start;padding:0;background:transparent;border:0;box-shadow:none;align-items:center;gap:4px;text-align:center;border-radius:0}
+.cx .cgi{width:100%;aspect-ratio:1/.9;border-radius:14px;box-shadow:0 4px 10px -6px rgba(0,0,0,.4)}.cx .cg span{padding:0;font-size:12.5px;line-height:1.15}.cx .cg small{display:none}
+/* menu rows */
+.cx .it,.cx .it.big{display:flex;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;margin:8px 16px;background:#fff;border:1px solid var(--bd);border-radius:16px;box-shadow:0 3px 10px -8px rgba(0,0,0,.4)}
+.cx .it .bp,.cx .it .ph{position:relative;flex:none;width:68px;height:68px;aspect-ratio:1/1;border-radius:14px;overflow:hidden;margin:0}.cx .it .bp img,.cx .it .ph img,.cx .it .ph svg{width:100%;height:100%;object-fit:cover}
+.cx .it .tx{flex:1;min-width:0;padding:0}.cx .it .nm{font-weight:800;font-size:15px}.cx .it .ds{font-size:12px;color:var(--mut);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cx .it .pr{font-weight:800;font-size:15px;margin-top:2px}
+.cx .it .unv{left:4px;top:4px;font-size:9px;padding:2px 6px}
+.cx .addb{flex:none;width:34px;height:34px;padding:0;border-radius:50%;background:linear-gradient(180deg,#FBD66B,#F0A81C);border:0;color:#3a2306;font-size:22px;font-weight:700;line-height:1;display:grid;place-items:center;box-shadow:0 4px 8px -4px rgba(180,120,10,.8)}
+.cx .stp{border-radius:99px}
+.cx .cat h2.pad{margin-top:12px!important;font-size:17px}
+.cx .scr{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.cx .chp{padding:7px 16px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.cx .cartbar{border-radius:16px;background:#0B192C;margin:0 16px}
+/* registration: fit one screen */
+.cx .splash.cin{overflow:auto}
+.cx .rgw{padding:12px 14px 16px;gap:8px;max-width:420px}
+.cx .rgh .logo.sm3{width:40px;height:40px;margin-bottom:2px;font-size:14px}.cx .rgt{font-size:15px}.cx .rgh h1{font-size:25px;margin:0 0 4px}.cx .rgh .tbadge2{font-size:11px;padding:2px 10px}
+.cx .rgh h2{font-size:17px;margin:6px 0 2px}.cx .rgl{font-size:12px;margin:0 auto 6px;line-height:1.35}.cx .rgi{gap:2px}.cx .rgi i{width:34px;height:34px}.cx .rgi .ic{width:17px;height:17px}.cx .rgi div{font-size:10px;gap:3px}
+.cx .glass.rgc{padding:16px 14px 8px;margin-top:10px;border-radius:22px}.cx .rgp{top:-14px;padding:6px 14px;font-size:12.5px}
+.cx .glass.rgc h3{font-size:16px;margin:6px 0 0}.cx .glass.rgc p{font-size:11.5px;margin:0 0 2px}.cx .glass.rgc label{margin-top:6px;font-size:12.5px}
+.cx .glass.rgc input:not([type=checkbox]){padding:9px 12px;margin:3px 0 2px;font-size:14px}.cx .p91 span{padding:0 10px;font-size:14px}.cx .glass.rgc .chk{font-size:11px;margin:6px 0 6px;line-height:1.3}
+.cx .glass.rgc button.rgb,.cx .glass.rgc button.blk{padding:11px;font-size:15px;margin-top:4px}.cx .rgf{margin-top:6px;padding-top:4px;font-size:11px}.cx .rgf span{margin-bottom:4px}
+.cx .it .addb{width:34px!important;min-width:34px;max-width:34px;height:34px!important;flex:none!important;margin:0!important}
+.cx .ocs .oc:not(.sel){background:#fff;color:#2a1f17;border:1.5px solid var(--bd);box-shadow:none;padding:7px 13px;font-size:12.5px;font-weight:700;border-radius:99px}
+.cx .ocs .oc.sel{background:linear-gradient(180deg,#FBD66B,#F0A81C);color:#3a2306;border:1.5px solid #E09A12;padding:7px 13px;font-size:12.5px;border-radius:99px}
+.cx .ocs{display:flex;flex-wrap:wrap;gap:6px}
+.cx .sheet .blk[data-act=place]{position:sticky;bottom:0;z-index:3;background:linear-gradient(180deg,#14304f,#0B192C);color:#fff;border-radius:16px;box-shadow:0 -10px 16px -8px rgba(250,246,238,.95)}
+.cx .sheet{max-height:88vh}
 </style>
 </head>
 <body>
@@ -2534,11 +2570,11 @@ async function customerView(slug, tbl, qk) {
     return `<div class="tb"><div class="logo sm3">${lg ? `<img src="${lg}" alt="">` : esc(initials(cafe.name))}</div><div class="sp"><b>${esc(cafe.name)}</b><small>${esc(tblBadge())}</small></div>${name ? `<span class="hi">Hi, ${esc(name.split(" ")[0])}</span>` : ""}</div>`;
   }
   const cmbOn = () => cafe.menu.filter(m => m.combo && !m.off);
-  const cats = () => { const c = [...new Set(cafe.menu.filter(m => !(m.combo && m.off)).map(m => m.cat || "Menu"))].filter(x => x !== "Combo Offers"); return cmbOn().length ? ["Combo Offers"].concat(c) : c.concat("Combo Offers"); };
+  const cats = () => { const c = [...new Set(cafe.menu.filter(m => !(m.combo && m.off)).map(m => m.cat || "Menu"))].filter(x => x !== "Combo Offers"); return cmbOn().length ? ["Combo Offers"].concat(c) : c; };
   function stampCard() {
     if (dm()) return ""; const T = cafe.stamp_target || 0; if (!T) return ""; const st = g ? g.stamps : 0;
-    return `<div class="card stc"><div class="row nw"><b class="sp">Loyalty card</b><span class="tag acc">${st} / ${T} stamps</span></div><div class="stamps">${Array.from({ length: T }, (_, i) => `<div class="st ${i < st ? "on" : ""}">${i < st ? ci("check") : ""}</div>`).join("")}</div>
-      <div class="xs mut">${st >= T && cafe.offer_item ? "Your free " + esc(cafe.offer_item) + " is ready. Add it to your cart to claim it." : "Earn one stamp per visit. " + T + " stamps unlock " + esc(cafe.offer_item || "a reward") + "."}</div></div>`;
+    const left = Math.max(0, T - st), crown = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+    return `<div class="stc2"><span class="cr">${crown}</span><div class="stA"><small>You have</small><b>${st} Stamp${st === 1 ? "" : "s"}</b></div><div class="stB"><small>${st >= T && cafe.offer_item ? "Free " + esc(cafe.offer_item) + " ready" : "Next Reward"}</small><span>${st >= T ? "Add it to your cart" : "on " + left + " more order" + (left === 1 ? "" : "s")}</span></div><span class="gf">${ci("gift")}</span></div>`;
   }
   function offersBlock() {
     const dn = (cafe.deals_now || []).map(d => `<div class="ofc"><b>${esc(d.name)}</b><span>${d.pct}% off until ${esc(d.to)}</span></div>`);
@@ -2589,14 +2625,14 @@ async function customerView(slug, tbl, qk) {
     const s = q.trim().toLowerCase();
     const menu = cafe.menu.filter(m => !(m.combo && m.off) && (!s || (m.name + " " + (m.cat || "") + " " + (m.d || "")).toLowerCase().includes(s)) && (!vf || (vf === "v" ? m.v !== "n" : m.v === "n")));
     if (!menu.length && (s || vf)) return `<p class="mut ctr" style="padding:30px 16px">${s || vf ? "No dishes match your search." : "The menu is empty for now."}</p>`;
-    let cs = [...new Set(menu.map(m => m.cat || "Menu"))].filter(x => x !== "Combo Offers"); if (!s && !vf) cs = cmbOn().length ? ["Combo Offers"].concat(cs) : cs.concat("Combo Offers"); else if (menu.some(m => m.combo)) cs = ["Combo Offers"].concat(cs);
+    let cs = [...new Set(menu.map(m => m.cat || "Menu"))].filter(x => x !== "Combo Offers"); if (!s && !vf) cs = cmbOn().length ? ["Combo Offers"].concat(cs) : cs; else if (menu.some(m => m.combo)) cs = ["Combo Offers"].concat(cs);
     return cs.map((c, ci2) => c === "Combo Offers" ? comboCat(c, menu.filter(m => m.combo)) : `<div class="cat" id="cat-${cats().indexOf(c)}"><h2 class="pad" style="margin-top:20px">${esc(c)}</h2>${menu.filter(m => (m.cat || "Menu") === c).map((m, i) => {
       const n = qtyOf(m.id); const cust = (m.opts && m.opts.length) || prefsOf(m).length;
       return `<div class="it ${photoOf(m) ? "big" : ""} ${m.off ? "off" : ""}" style="animation-delay:${Math.min(i, 6) * 40}ms" ${m.off ? "" : `data-act="open" data-id="${esc(m.id)}"`}>
         ${photoOf(m) ? `<div class="bp">${pic(m)}${m.off ? '<span class="unv">Unavailable</span>' : ""}</div>` : `<div class="ph">${pic(m)}</div>`}
         <div class="tx"><div class="nm">${vdot(m)}${esc(m.name)}</div>${m.d ? `<div class="ds">${esc(m.d)}</div>` : ""}
         <div class="row nw" style="gap:8px"><div class="pr sp">${rs(m.dp != null ? m.dp : m.price)}${m.dp != null ? `<s>${rs(m.price)}</s>` : m.mrp ? `<s>${rs(m.mrp)}</s>` : ""}${m.free ? `<span class="tag" style="margin-left:4px">First ${m.free} free</span>` : ""}${cust ? '<span class="optc"> • Customizable</span>' : ""}</div>
-        ${m.off ? (photoOf(m) ? "" : '<span class="tag">Unavailable</span>') : n ? `<div class="stp"><button data-act="dec" data-id="${esc(m.id)}">−</button><b>${n}</b><button data-act="inc" data-id="${esc(m.id)}">+</button></div>` : `<button class="addb" data-act="inc" data-id="${esc(m.id)}">ADD</button>`}</div></div></div>`;
+        ${m.off ? (photoOf(m) ? "" : '<span class="tag">Unavailable</span>') : n ? `<div class="stp"><button data-act="dec" data-id="${esc(m.id)}">−</button><b>${n}</b><button data-act="inc" data-id="${esc(m.id)}">+</button></div>` : `<button class="addb" data-act="inc" data-id="${esc(m.id)}" aria-label="Add">+</button>`}</div></div></div>`;
     }).join("")}</div>`).join("");
   }
   function chipsHtml() {
