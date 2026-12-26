@@ -919,6 +919,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .odl{background:none;border:0;padding:0;margin:0;text-align:left;font:700 16px var(--serif);color:inherit;text-decoration:underline dotted;cursor:pointer;width:auto}
 .pmb{margin-top:10px}.pmr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.pmr span{width:42px}.pmr i{flex:1;height:10px;border-radius:6px;background:#E6ECF7;overflow:hidden}.pmr u{display:block;height:100%;border-radius:6px}.pmr b{min-width:64px;text-align:right}.pmr em{width:34px;font-style:normal;color:#64748B;text-align:right}
 .oh-br{font-weight:600;font-size:.6em;opacity:.85}.tqp{display:flex;align-items:center;gap:12px;margin:10px 0}.tqs{width:84px;height:84px;background:#fff;border:1px solid #DCE5F5;border-radius:10px;padding:5px}.tqs svg{width:100%;height:100%;display:block}.cwx{width:100%}
+.fpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.fpc{border:1px solid #DCE5F5;border-radius:12px;padding:8px;background:#fff}.fpc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#EEF3FB}.fpc input,.fpc select{margin:6px 0 0!important;font-size:12.5px;padding:6px 8px}
+.od-sh .grab,.al-sh .grab,.lbsh .grab{width:44px;height:5px;border-radius:5px;background:#CBD5E1;margin:8px auto 8px}@media(min-width:900px){.od-sh .grab,.al-sh .grab,.lbsh .grab{display:none}}
 </style>
 </head>
 <body>
@@ -1436,6 +1438,34 @@ document.addEventListener("pointerdown", e => { const b = e.target && e.target.c
 (function () { const mk = () => { if (document.getElementById("gsnd")) return; const b = document.createElement("button"); b.id = "gsnd"; b.type = "button"; b.setAttribute("aria-label", "Sound on or off");
   const paint = () => { b.textContent = csSnd.muted() ? "🔇" : "🔊"; }; paint(); b.onclick = () => { csSnd.toggle(); paint(); }; b.hidden = true; document.body.appendChild(b); const vis = () => { const r = document.documentElement.dataset.role; b.hidden = !(r === "staff" || r === "admin" || document.querySelector(".cx")); }; vis(); setInterval(vis, 700); };
   if (document.body) mk(); else document.addEventListener("DOMContentLoaded", mk); })();
+
+/* b18: universal bottom-sheet dismiss: tap the grey handle, swipe down, tap the dark backdrop. Non-destructive: it only asks the sheet's own overlay to close. */
+(function () {
+  const SH = ".sheet,.esh,.od-sh,.al-sh,.lbsh,.ad-sh,.sh2", OV = ".ov,.esh-ov,.od-ov,.al-ov";
+  const mobile = () => window.innerWidth < 900;
+  function dismiss(sh) {
+    const ov = sh.closest(OV); if (!ov || ov.dataset.dis) return; ov.dataset.dis = "1";
+    sh.style.transition = "transform .22s ease"; sh.style.transform = "translateY(100%)";
+    setTimeout(() => {
+      if (!document.body.contains(ov)) return;
+      ov.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      setTimeout(() => { if (document.body.contains(ov)) { delete ov.dataset.dis; sh.style.transform = ""; sh.style.transition = ""; } }, 350);
+    }, 190);
+  }
+  function addGrab(root) {
+    if (!mobile() || !root.querySelectorAll) return;
+    root.querySelectorAll(".esh,.od-sh,.al-sh,.lbsh").forEach(sh => { if (!sh.querySelector(":scope > .grab") && sh.closest(OV)) { const g = document.createElement("div"); g.className = "grab"; sh.insertBefore(g, sh.firstChild); } });
+  }
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(OV)) addGrab(n); else addGrab(n); } }); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("click", e => { const g = e.target.closest && e.target.closest(".grab"); if (!g) return; const sh = g.closest(SH); if (sh && sh.closest(OV)) { e.stopPropagation(); dismiss(sh); } }, true);
+  let t0 = null;
+  document.addEventListener("touchstart", e => {
+    const sh = e.target.closest && e.target.closest(SH); if (!sh || !sh.closest(OV) || !mobile()) { t0 = null; return; }
+    const r = sh.getBoundingClientRect(), y = e.touches[0].clientY;
+    if (e.target.closest(".grab") || y - r.top < 56) t0 = { y, sh }; else t0 = null;
+  }, { passive: true });
+  document.addEventListener("touchend", e => { if (!t0) return; const dy = e.changedTouches[0].clientY - t0.y, sh = t0.sh; t0 = null; if (dy > 50) dismiss(sh); }, { passive: true });
+})();
 
 /* ---------- no drawings or emoji stand in for food: items without a real photo get a plain tile ---------- */
 function itemArt(m) {
@@ -7056,6 +7086,34 @@ async function adminView() {
     ${notes.length ? `<div class="card"><h3>Sent earlier</h3>${notes.map(n => `<div class="row" style="padding:8px 0;border-top:1px solid var(--bd)"><div class="sp"><b>${esc(n.title)}</b><div class="sm mut">${esc(n.body || "")}</div><div class="xs mut">${n.slugs ? esc(n.slugs.join(", ")) : "All Cafes"} · ${new Date(n.created_at).toLocaleDateString("en-IN")}</div></div><button class="s bad" data-act="ntdel" data-id="${n.id}">Remove</button></div>`).join("")}</div>` : ""}`;
   }
   /* ===== Settings (12 screens) ===== */
+  const FP_CATS = ["Beverages", "Desserts / Ice Cream", "Main Course", "Snacks", "Fast Food"];
+  const FP_RX = [["Beverages", /\b(tea|chai|coffee|latte|shake|juice|lassi|soda|mojito|cooler|smoothie|drink|cola|lemonade|mocktail|espresso|cappuccino|mocha|water|milk|badam)\b/], ["Desserts / Ice Cream", /\b(ice ?cream|cake|brownie|pastry|kulfi|gulab|jamun|jalebi|dessert|sundae|waffle|donut|pudding|rasmalai|halwa|falooda|kheer|rabri|cookie|mousse|choco)/], ["Fast Food", /\b(burger|pizza|fries|sandwich|wrap|roll|momo|momos|nugget|hot ?dog|pasta|noodle|noodles|maggi|chowmein|manchurian)\b/], ["Snacks", /\b(samosa|pakora|pakoda|bhaji|chaat|puri|kachori|vada|tikki|nachos|popcorn|chips|sev|bhel|snack|spring|cutlet|dhokla|pav)\b/], ["Main Course", /\b(paneer|biryani|curry|dal|rice|roti|naan|paratha|thali|masala|korma|tikka|butter|chicken|mutton|fish|kofta|pulao|sabzi|egg|rajma|chole)\b/]];
+  const fpCat = n => { const s = n.toLowerCase(); for (const [k, r] of FP_RX) if (r.test(s)) return k; return "Snacks"; };
+  const fpName = fn => fn.replace(/\.[a-z0-9]+$/i, "").replace(/\(\d+\)/g, " ").replace(/[-_.]+/g, " ").replace(/\b(img|image|photo|copy|final|edited|new|pic|dsc|jpeg|jpg|png|webp)\b/gi, " ").replace(/\b\d{1,8}\b/g, " ").replace(/\s+/g, " ").trim().toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+  const fpKey = n => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const fp = { q: "", cat: "", pg: 0, total: 0, rows: [], loaded: false, err: "", run: false, st: null };
+  async function fpLoad(keep) { try { const r = await rpc("fpb_list", { p_q: fp.q, p_cat: fp.cat, p_off: fp.pg * 40, p_lim: 40 }); if (r && r.error) throw new Error(r.error); fp.rows = r.rows || []; fp.total = r.total || 0; fp.err = ""; } catch (e) { fp.rows = []; fp.err = /does not exist|fpb_list|PGRST/i.test(String(e && (e.message || e))) || true ? "The Food Photo Bank is not set up yet. Run the SQL file v30_food_photo_bank.sql in Supabase once, then reload." : ""; } fp.loaded = true; draw(); }
+  function fpHtml() {
+    const s = fp.st, pgs = Math.max(1, Math.ceil(fp.total / 40));
+    return `<div class="sa-card"><div class="ch"><b>Food Photo Bank (10,000+ Gallery)</b></div><p class="mut sm">Every cafe sees these photos first when it adds a dish. Pick as many photos as you like (100, 500, 1,000...). Each is shrunk to about 80 KB, the dish name is taken from the file name, and the category is guessed. Duplicates are skipped.</p>
+      <button class="blk" data-act="fpup" ${fp.run ? "disabled" : ""}>${fp.run ? "Uploading... keep this page open" : "Select photos to upload"}</button><div id="fp-prog" class="sm" style="margin-top:8px">${s ? fpProgTxt() : ""}</div></div>
+      <div class="sa-card"><div class="ch"><b>Gallery</b> <span class="xs mut">${fp.total} photos</span></div>
+      ${fp.err ? `<div class="err">${esc(fp.err)}</div>` : ""}
+      <div class="row nw" style="gap:6px"><input id="fp-q" placeholder="Search dish name" value="${esc(fp.q)}" onkeydown="if(event.key==='Enter')this.nextElementSibling.nextElementSibling.click()" style="margin:0"><select id="fp-cat" style="margin:0;width:auto"><option value="">All categories</option>${FP_CATS.map(k => `<option ${fp.cat === k ? "selected" : ""}>${k}</option>`).join("")}</select><button class="s" data-act="fpgo">Search</button></div>
+      <div class="fpg">${fp.rows.map(r => `<div class="fpc"><img loading="lazy" src="${esc(r.url)}" alt="${esc(r.name)}"><input id="fn-${r.id}" value="${esc(r.name)}" maxlength="80"><select id="fc-${r.id}">${FP_CATS.concat(FP_CATS.includes(r.cat) || !r.cat ? [] : [r.cat]).map(k => `<option ${r.cat === k ? "selected" : ""}>${k}</option>`).join("")}</select><div class="row nw"><button class="s ok sp" data-act="fpsave" data-id="${r.id}">Save</button><button class="s sec" data-act="fpdel" data-id="${r.id}" aria-label="Delete">Delete</button></div></div>`).join("") || (fp.loaded && !fp.err ? '<div class="mut sm" style="padding:12px 0">No photos found.</div>' : "")}</div>
+      <div class="row nw" style="margin-top:10px;justify-content:center;gap:10px"><button class="s sec" data-act="fppg" data-d="-1" ${fp.pg <= 0 ? "disabled" : ""}>Previous</button><span class="sm">Page ${fp.pg + 1} of ${pgs}</span><button class="s sec" data-act="fppg" data-d="1" ${fp.pg + 1 >= pgs ? "disabled" : ""}>Next</button></div></div>`;
+  }
+  const fpProgTxt = () => { const s = fp.st; return `<b>Uploaded ${s.ok} / ${s.total} \u2713</b>${s.skip ? " \u00b7 " + s.skip + " duplicates skipped" : ""}${s.bad.length ? " \u00b7 " + s.bad.length + " failed" : ""}${!fp.run ? " \u00b7 Done" : ""}${s.bad.length && !fp.run ? `<div class="xs mut" style="margin-top:4px">Failed: ${esc(s.bad.slice(0, 12).join(", "))}${s.bad.length > 12 ? "..." : ""}</div>` : ""}`; };
+  const fpShot = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = async () => { try { let sc = Math.min(1, 800 / Math.max(im.width, im.height)), blob = null; for (let t = 0; t < 6; t++) { const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc)); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); let q = 0.82; for (; ;) { blob = await new Promise(r => cv.toBlob(r, "image/webp", q)); if (!blob) break; if (blob.size <= 85000 || q <= 0.4) break; q -= 0.1; } if (blob && blob.size <= 110000) break; sc *= 0.85; } URL.revokeObjectURL(u); blob ? res(blob) : rej(new Error("enc")); } catch (e) { rej(e); } }; im.onerror = () => rej(new Error("img")); im.src = u; });
+  async function fpDel(id) { const r = await rpc("fpb_delete", { p_id: id }); if (r && r.error) throw new Error(r.error); if (r && r.url) { const m = /cafe-photo-bank\/(.+)$/.exec(r.url); if (m) { try { await sb.storage.from("cafe-photo-bank").remove([decodeURIComponent(m[1])]); } catch (e) {} } } await fpLoad(true); }
+  async function fpQueue(files) {
+    fp.run = true; fp.st = { total: files.length, ok: 0, skip: 0, bad: [] }; draw();
+    const seen = new Set(), jobs = []; for (const f of files) { const nm = fpName(f.name), k = fpKey(nm); if (k.length < 2) { fp.st.bad.push(f.name); continue; } if (seen.has(k)) { fp.st.skip++; continue; } seen.add(k); jobs.push({ f, nm, k }); }
+    try { const ks = jobs.map(j => j.k); for (let i = 0; i < ks.length; i += 400) { const ex = await rpc("fpb_exists", { p_names: ks.slice(i, i + 400) }); const es = new Set(Array.isArray(ex) ? ex : []); for (const j of jobs) if (es.has(j.k) && !j.dup) { j.dup = true; fp.st.skip++; } } } catch (e) { fp.run = false; fp.err = "The Food Photo Bank is not set up yet. Run the SQL file v30_food_photo_bank.sql in Supabase once, then reload."; draw(); return; }
+    const todo = jobs.filter(j => !j.dup); let idx = 0, lastP = 0; const upd = () => { const el = app.querySelector("#fp-prog"); if (el) el.innerHTML = fpProgTxt(); };
+    const worker = async () => { while (idx < todo.length) { const j = todo[idx++]; try { const blob = await fpShot(j.f), path = j.k.replace(/ /g, "-") + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + ".webp"; const up = await sb.storage.from("cafe-photo-bank").upload(path, blob, { contentType: "image/webp", upsert: false }); if (up.error) throw up.error; const url = sb.storage.from("cafe-photo-bank").getPublicUrl(path).data.publicUrl; const r = await rpc("fpb_add", { p_name: j.nm, p_cat: fpCat(j.nm), p_url: url }); if (!r || r.error) { try { await sb.storage.from("cafe-photo-bank").remove([path]); } catch (e2) {} throw new Error("add"); } if (r.ok) fp.st.ok++; else { fp.st.skip++; try { await sb.storage.from("cafe-photo-bank").remove([path]); } catch (e2) {} } } catch (e) { fp.st.bad.push(j.nm); } if (Date.now() - lastP > 250) { lastP = Date.now(); upd(); } } };
+    await Promise.all([worker(), worker(), worker(), worker()]); fp.run = false; fp.pg = 0; await fpLoad(true);
+  }
   let bkProg = "", bkInfo = null, sPg = "", sTab = "", sSet = null, sAud = null, sMsg = "", sAsk = "";
   const sOn = k => !!(sSet && sSet[k] === true || (sSet && sSet[k] === "true"));
   const sCo = () => Object.assign({ name: "CafeSathi", tagline: "Manage. Serve. Grow", email: "", phone: "9813231752", website: "", about: "" }, (sSet && sSet.company) || {});
@@ -7090,9 +7148,10 @@ async function adminView() {
     <label>UPI ID</label><input id="st-upi" value="${esc(p.upi)}" maxlength="60" placeholder="name@bank"><label>Payee name</label><input id="st-payee" value="${esc(p.payee)}" maxlength="60"><button class="blk" data-act="stpay" style="margin-top:10px">Save Payment Settings</button></div>
     <div class="sa-card"><div class="ch"><b>Payment Gateway</b></div><p class="mut sm">Automatic payments (Razorpay, Stripe, PayU) are not connected yet. When added, a verified gateway payment will call the same server function that your Approve button uses, so no screens will need rewriting. Status: <b>Setup Required</b>.</p></div>`; }
   function stPlat() {
-    const tab = sTab || "g", tabs = `<div class="chp">${[["g", "General"], ["p", "Payments"], ["f", "Features"], ["b", "Photo Bank"], ["v", "Billing & Tools"], ["i", "Integrations"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="sttab" data-t="${k}">${l}</button>`).join("")}</div>`;
+    const tab = sTab || "g", tabs = `<div class="chp">${[["g", "General"], ["p", "Payments"], ["f", "Features"], ["fp", "Food Photo Bank (10,000+ Gallery)"], ["b", "Photo Bank"], ["v", "Billing & Tools"], ["i", "Integrations"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="sttab" data-t="${k}">${l}</button>`).join("")}</div>`;
     const row = (t, s, k) => `<div class="stl-sw"><span><b>${t}</b><small>${s}</small></span>${sTg(k, sOn(k))}</div>`;
     if (tab === "g") return tabs + `<div class="sa-card">${row("Open new registrations", "When off, new cafes cannot register on the #join page", "registrations_open")}${row("Auto-approve new cafes", "When on, cafes that register are created instantly with a free trial. When off, you approve each one manually.", "auto_approve")}<div class="stl-sw"><span><b>Free trial length</b><small>Used by Approve and Auto-approve</small></span><select id="st-td" style="width:90px;margin:0">${[3, 7, 14, 30].map(d => `<option ${trialDays() === d ? "selected" : ""} value="${d}">${d} days</option>`).join("")}</select></div>${row("Maintenance mode", "When on, customers and owners see a “Please check back shortly” message. Your admin panel keeps working.", "maintenance")}<div class="stl-sw"><span><b>Default ad duration (days)</b><small>New ads run for this many days by default</small></span><select id="st-dd" style="width:90px;margin:0">${[7, 15, 30, 60, 90].map(d => `<option ${+(sSet && sSet.ad_default_days) === d ? "selected" : ""}>${d}</option>`).join("")}</select></div></div>`;
+    if (tab === "fp") return tabs + fpHtml();
     if (tab === "p") return tabs + payCard();
     if (tab === "v") return tabs + '<div id="v24a"></div>';
     if (tab === "b") return tabs + `<div class="sa-card"><div class="ch"><b>Dish Photo Bank</b></div><p class="mut sm">Shared photo catalog for every cafe. Add one line per photo: <b>Dish name | Category | https://images.unsplash.com/...</b>. Only images.unsplash.com links are accepted. Cafes also add their own photos here automatically.</p>${bkInfo ? `<div class="sm"><b>${bkInfo.total}</b> photos · <b>${bkInfo.dishes}</b> dishes</div>` : ""}<textarea id="bk-t" rows="8" placeholder="Masala Chai | Chai | https://images.unsplash.com/photo-...?w=600"></textarea><button class="blk" data-act="bkbulk" style="margin-top:8px">Add to photo bank</button></div>
@@ -7563,7 +7622,12 @@ async function adminView() {
     assave: act(async () => { await rpc("admin_setting_set", { p_key: "ads_enabled", p_value: !!app.querySelector("#as-on").checked }); await rpc("admin_setting_set", { p_key: "ad_default_days", p_value: +app.querySelector("#as-d").value }); await loadAds2(); msgTxt = "Ad settings saved"; }),
     lksave: act(async b => { const i = +b.dataset.i, v = ((app.querySelector("#lk-" + i) || {}).value || "").trim(); if (v && !/^https:\/\/[^\s]+$/.test(v)) throw uerr("Link must start with https://"); adList[i].l = v; await adSave("link: " + adList[i].t); msgTxt = "Link saved"; }),
     stgo: async b => { sPg = b.dataset.pg || ""; sTab = ""; sMsg = ""; err = ""; msgTxt = ""; sAsk = ""; panel = "set"; draw(); const bd = app.querySelector(".sa-b"); if (bd) bd.scrollTop = 0; await stLoad(); if (sPg === "sec") { try { sDev = (await rpc("admin_devices_list")) || []; } catch (eD) { sDev = []; } } if (sPg === "mgr") { try { await rpc("admin_ref_run"); refRep = (await rpc("admin_ref_report")) || []; } catch (eR) { refRep = []; } } if (sPg === "log" || sPg === "sec") { try { sAud = (await rpc("admin_audit_list", { p_limit: 60 })) || []; } catch (e) { sAud = []; } } draw(); },
-    sttab: b => { sTab = b.dataset.t; draw(); },
+    sttab: b => { sTab = b.dataset.t; if (sTab === "fp" && !fp.loaded) fpLoad(); draw(); },
+    fpgo: () => { fp.q = (app.querySelector("#fp-q") || {}).value || ""; fp.cat = (app.querySelector("#fp-cat") || {}).value || ""; fp.pg = 0; fpLoad(); },
+    fppg: b => { fp.pg = Math.max(0, fp.pg + (+b.dataset.d)); fpLoad(); },
+    fpsave: act(async b => { const id = +b.dataset.id, r = await rpc("fpb_update", { p_id: id, p_name: app.querySelector("#fn-" + id).value, p_cat: app.querySelector("#fc-" + id).value }); if (r && r.error) throw uerr(r.error === "duplicate" ? "Another photo already has this name." : "Could not save: " + r.error); msgTxt = "Saved."; await fpLoad(true); }),
+    fpdel: async b => { if (b.dataset.ask !== "1") { b.dataset.ask = "1"; b.textContent = "Tap again to delete"; setTimeout(() => { b.dataset.ask = ""; b.textContent = "Delete"; }, 3000); return; } b.disabled = true; try { await fpDel(+b.dataset.id); } catch (e) { toast("Could not delete", "err"); b.disabled = false; } },
+    fpup: async () => { if (fp.run) return; const fl = (await pickFiles("image/*")).filter(x => /^image\//.test(x.type)); if (!fl.length) return; fpQueue(fl); },
     stask: b => { sAsk = b.dataset.v; draw(); },
     stsetb: act(async b => { const k = b.dataset.k; const nv = !sOn(k); await stSaveKey(k, nv); msgTxt = "Saved"; }),
     reqtab: b => { reqTab = b.dataset.t; draw(); },
