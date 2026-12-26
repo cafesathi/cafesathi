@@ -918,6 +918,7 @@ button:not(:disabled):active{transform:scale(.97)}
 .mm-f>.pkb,.mm-f>.pk,.mm-f>div:not(.mm-s){flex:0 0 210px!important;width:210px!important;max-width:45%!important;min-width:0}.mm-f .mm-s{flex:1 1 auto!important;min-width:140px!important}
 .odl{background:none;border:0;padding:0;margin:0;text-align:left;font:700 16px var(--serif);color:inherit;text-decoration:underline dotted;cursor:pointer;width:auto}
 .pmb{margin-top:10px}.pmr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.pmr span{width:42px}.pmr i{flex:1;height:10px;border-radius:6px;background:#E6ECF7;overflow:hidden}.pmr u{display:block;height:100%;border-radius:6px}.pmr b{min-width:64px;text-align:right}.pmr em{width:34px;font-style:normal;color:#64748B;text-align:right}
+.oh-br{font-weight:600;font-size:.6em;opacity:.85}.tqp{display:flex;align-items:center;gap:12px;margin:10px 0}.tqs{width:84px;height:84px;background:#fff;border:1px solid #DCE5F5;border-radius:10px;padding:5px}.tqs svg{width:100%;height:100%;display:block}.cwx{width:100%}
 </style>
 </head>
 <body>
@@ -2977,18 +2978,18 @@ async function customerView(slug, tbl, qk) {
   }
   /* ---------- Call waiter ---------- */
   const REASONS = ["Water", "Cutlery", "Tissue", "Cleaning", "Ask for Bill", "Other"];
-  let callLast = +(store.get("cs_cl_" + slug) || 0); const cdLeft = () => Math.max(0, Math.ceil((60000 - (Date.now() - callLast)) / 1000)); const fmtEl = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  let callCx = +(store.get("cs_cx_" + slug) || 0), callLast = +(store.get("cs_cl_" + slug) || 0); const cdLeft = () => Math.max(0, Math.ceil((60000 - (Date.now() - callLast)) / 1000)); const fmtEl = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
   function rwCard() {
     const T = cafe.stamp_target || 5, st = g ? g.stamps || 0 : 0, left = Math.max(0, T - st);
     return `<div class="rwc"><div class="sp"><b>Your Rewards</b><h3>${st} Stamp${st === 1 ? "" : "s"}</h3><small>${left ? "Collect " + left + " more to get a Free " + esc(cafe.offer_item || "Reward") + "!" : "Your free " + esc(cafe.offer_item || "reward") + " is ready!"}</small></div><div class="cns">${Array.from({ length: T }, (_, i) => `<i class="${i < st ? "on" : ""}">${ci("crown")}</i>`).join("")}</div></div>`;
   }
   function callTab() {
     const t = myTbl(); if (!t) return `${pgHead("Call Waiter", "home")}<div class="pad"><div class="card ctr"><b>Waiter calls are available for table orders only.</b><p class="mut sm">Please scan the QR code on your table.</p></div></div>`;
-    const open = callState && callState.open; const mins = open && callState.at ? Math.max(0, Math.round((Date.now() - callState.at) / 60000)) : 0; const cd = !open ? cdLeft() : 0;
+    const open = callState && callState.open && !(callState.at && callState.at === callCx); const mins = open && callState.at ? Math.max(0, Math.round((Date.now() - callState.at) / 60000)) : 0; const cd = !open ? cdLeft() : 0;
     return `${pgHead("Call Waiter", "home")}<div class="pad ctr cwp"><div class="rngw ${open ? "sent" : ""}"><button class="bigbell ${open ? "sent" : ""}" data-act="callw" ${open || cd > 0 ? "disabled" : ""}>${ci("bell")}</button></div>
       <h2>${open ? "Waiter Request Sent!" : "Need a hand?"}</h2><p class="mut">${open ? "Our staff will reach you shortly." : "Tap the bell or choose a reason"}</p>${open && callState.at ? `<div class="cwt">Waiting <b id="cwt">${fmtEl(Date.now() - callState.at)}</b></div>` : ""}${cd > 0 ? `<div class="cwc" id="cwc">You can call again in <b>${cd}s</b></div>` : ""}
       <div class="tchip"><span>${ci("table")}</span><b>${esc(tblTxt(t))}</b>${open ? `<i class="tck">${ci("check")}</i>` : ""}</div>
-      ${open ? `<button class="dkb" data-act="tab" data-t="order">Track Request ${ci("arrow")}</button>${callR ? `<div class="xs mut" style="margin-top:6px">${esc(callR)} \u2022 requested ${mins} min ago</div>` : ""}${mins >= 3 ? `<button class="sec" data-act="escal" style="margin-top:10px">Escalate to Owner</button>` : ""}` : ""}
+      ${open ? `<button class="dkb" data-act="tab" data-t="order">Track Request ${ci("arrow")}</button>${callR ? `<div class="xs mut" style="margin-top:6px">${esc(callR)} \u2022 requested ${mins} min ago</div>` : ""}${mins >= 3 ? `<button class="sec" data-act="escal" style="margin-top:10px">Escalate to Owner</button>` : ""}<button class="sec cwx" data-act="callcx" style="margin-top:10px">Cancel Request</button>` : ""}
       <div class="rsn">${REASONS.map(r => `<button class="${callR === r ? "on" : ""}" data-act="reason" data-r="${r}" ${open || cd > 0 ? "disabled" : ""}>${r}</button>`).join("")}</div>
       ${callMsg ? `<div class="err" style="margin-top:10px">${esc(callMsg)}</div>` : ""}${!dm() && cafe.stamp_target ? rwCard() : ""}</div>`;
   }
@@ -3161,6 +3162,7 @@ async function customerView(slug, tbl, qk) {
     callMsg = ""; const esc2 = /^ESCALATED/.test(reason || ""); if (!esc2 && cdLeft() > 0) { callMsg = "Please wait " + cdLeft() + "s before calling again."; drawPage(); return; } try { await rpc("call_waiter_r", { p_slug: slug, p_table: myTbl(), p_reason: reason || "" }); callR = reason || ""; callSent = true; if (!esc2) { callLast = Date.now(); store.set("cs_cl_" + slug, String(callLast)); } await loadCall(); } catch (e) { callMsg = cmsg(e); } drawPage();
   }
   delegate(app, {
+    callcx: () => { if (callState && callState.at) { callCx = callState.at; store.set("cs_cx_" + slug, String(callCx)); } callLast = 0; store.set("cs_cl_" + slug, "0"); callR = ""; callSent = false; toast("Waiter request cancelled", "ok"); drawPage(); },
     tab: async b => { tab = b.dataset.t; callMsg = ""; if (tab === "call") await loadCall(); drawPage(); window.scrollTo(0, 0); },
     cat: b => { tab = "menu"; q = ""; vf = ""; showS = false; const i = +b.dataset.i; if (i >= 0) mcat = cats()[i] || mcat; pendCat = null; drawPage(); window.scrollTo(0, 0); },
     mcat: b => { const i = +b.dataset.i; if (i < 0) { mAll = true; mcat = null; } else { mAll = false; mcat = cats()[i] || mcat; } drawPage(); },
@@ -4780,7 +4782,7 @@ async function staffView(slug, kitLogin) {
     const alertN = (role === "kitchen" ? kitN : newN) + d.calls.length + readyN;
     const badge = k => k === "orders" ? (role === "kitchen" ? kitN : newN) : k === "bill" ? billN : 0;
     const canOpen = role === "owner" || role === "manager";
-    el.innerHTML = `<div class="oh"><div class="oh-top"><div class="oh-logo">${esc((c.name || "C").trim().charAt(0).toUpperCase())}</div><div class="sp" style="min-width:0"><div class="oh-wl">Welcome back,</div><div class="oh-n">${esc(c.name)}</div><div class="oh-hi">Let's make your ${c.biz === "restaurant" ? "restaurant" : "cafe"} even better today!</div><div class="oh-s">${c.biz === "restaurant" ? "Restaurant" : "Cafe"} · ${isStf() ? PRESET_L[d.me.preset] + " · " + esc(d.me.name) : ROLE_L[role]}${myStn ? " · " + STN_L[myStn] : ""}</div></div>
+    el.innerHTML = `<div class="oh"><div class="oh-top"><div class="oh-logo">${esc((c.name || "C").trim().charAt(0).toUpperCase())}</div><div class="sp" style="min-width:0"><div class="oh-wl">Welcome back,</div><div class="oh-n">${esc(c.name)}${(c.branch || c.branch_name || c.area || c.city || c.location) ? ` <span class="oh-br">\u00b7 ${esc(c.branch || c.branch_name || c.area || c.city || c.location)}</span>` : ""}</div><div class="oh-hi">Let's make your ${c.biz === "restaurant" ? "restaurant" : "cafe"} even better today!</div><div class="oh-s">${c.biz === "restaurant" ? "Restaurant" : "Cafe"} · ${isStf() ? PRESET_L[d.me.preset] + " · " + esc(d.me.name) : ROLE_L[role]}${myStn ? " · " + STN_L[myStn] : ""}</div></div>
       <button class="oh-ic" data-act="bell" aria-label="Alerts">${li("bell")}${alertN ? `<i class="oh-b">${alertN}</i>` : ""}</button>
       <button class="oh-ic ${sound ? "on" : ""}" data-act="snd" aria-label="Sound alerts ${sound ? "on" : "off"}">${li(sound ? "sound" : "mute")}</button></div>
       ${role === "owner" ? '<button class="oh-cd" id="ohcd" data-act="rnopen" hidden></button>' : ""}
@@ -4843,7 +4845,7 @@ async function staffView(slug, kitLogin) {
     const sumSec = tm || !tb.length ? "" : `<section class="hx s-sm">${sh("tables", "Table Status Summary")}<div class="sbd tss"><div class="ring r2" style="--a:${pOcc};--b:${Math.min(100, pOcc + pCall)};"><div><b>${pOcc}%</b><small>Occupied</small></div></div><div class="kll"><div><i style="background:#16A34A"></i>Occupied<b>${occ}</b></div><div><i style="background:#2563EB"></i>Available<b>${freeN}</b></div><div><i style="background:#F97316"></i>Waiter Call<b>${callN}</b></div></div></div></section>`;
     const hlSec = `<section class="hx s-hl">${sh("check", "Today's Highlights")}<div class="sbd hlt"><div>${li("check")}<b>${todayN}</b> orders today</div>${isO ? `<div>${li("check")}<b>${rs(sales)}</b> revenue</div>` : ""}${tm ? "" : `<div>${li("check")}<b>${occ}</b> tables in use now</div>`}</div></section>`;
     const cmpl = d.orders.filter(o => o.at >= day && ["served", "done"].includes(o.status)); const avgO = cmpl.length ? Math.round(cmpl.reduce((a, o) => a + (o.total || 0), 0) / cmpl.length) : 0;
-    return `<div class="kg">${isO ? kpi("wallet", "g", rs(sales), "Today's Sales", "", "stats") : ""}${kpi("orders", "b", live.length, "Live Orders", "", "orders")}${kpi("clock", "a", nw, "Pending Review", nw ? "Needs your action" : "", "orders")}${kpi("tables", "p", occ + "/" + tb.length, "Active Tables", "", "floor")}${kpi("check", "g", cmpl.length, "Completed Orders", "", "orders")}${isO ? kpi("chart", "b", avgO ? rs(avgO) : "—", "Avg Order Value", "", "stats") : ""}</div><div class="hg">${crown}${role === "owner" ? `<button class="qshort" data-act="qrs"><span class="ki tn-b">${li("qr")}</span><span class="sp"><b>QR Code Studio</b><small>Table, takeaway, counter and staff QRs. Design, print, PDF.</small></span>${li("chev")}</button>` : ""}${plan}${tilesSec}${kitSec}${recSec}${wcSec}${qaSec}${sumSec}${hlSec}</div>`;
+    return `<div class="kg">${isO ? kpi("wallet", "g", rs(sales), "Today's Sales", "", "stats") : ""}${kpi("orders", "b", live.length, "Live Orders", "", "orders")}${kpi("clock", "a", nw, "Pending Review", nw ? "Needs your action" : "", "orders")}${kpi("tables", "p", occ + "/" + tb.length, "Active Tables", "", "floor")}${kpi("check", "g", cmpl.length, "Completed Orders", "", "orders")}${isO ? kpi("chart", "b", avgO ? rs(avgO) : "—", "Avg Order Value", "", "stats") : ""}</div>${isO ? pmChart() : ""}<div class="hg">${crown}${role === "owner" ? `<button class="qshort" data-act="qrs"><span class="ki tn-b">${li("qr")}</span><span class="sp"><b>QR Code Studio</b><small>Table, takeaway, counter and staff QRs. Design, print, PDF.</small></span>${li("chev")}</button>` : ""}${plan}${tilesSec}${kitSec}${recSec}${wcSec}${qaSec}${sumSec}${hlSec}</div>`;
   }
   const MORE = [["menu", "utensils", "Menu & Items", "Manage items, stock, prices and photos", "tn-a", ["owner", "manager", "kitchen"]], ["stats", "chart", "Reports", "Sales, Net Sales and daily summary", "tn-g", ["owner"]], ["guests", "users", "Customers", "Visitors, rewards and offers", "tn-p", ["owner"]], ["settings", "gear", "Settings", "Profile, tables, QR codes, PINs and offers", "tn-b", ["owner"]]];
   function moreHtml() {
@@ -5077,7 +5079,11 @@ async function staffView(slug, kitLogin) {
     catch (e) { rnS = Object.assign(rnS || {}, { loading: false, err: msg(e) }); }
     rnDraw();
   }
-  let flT = null, odId = null;
+  let flT = null, odId = null, wtrs = null;
+  async function loadWtrs() { wtrs = []; try { const r = await rpc("owner_staff_list", { p_slug: slug, p_pin: pin }); wtrs = ((r && r.staff) || []).filter(x => x.preset === "waiter" && x.active); } catch (e) { wtrs = []; } if (tab === "floor") drawBody(); }
+  const wtrFor = t => (wtrs || []).filter(w => w.from && w.to && t >= +w.from && t <= +w.to);
+  function wtrSel(t) { const w = wtrFor(t); if (t <= 0) return '<b class="mut">Takeaway</b>'; return w.length ? `<b>${w.map(x => esc(x.name)).join(", ")}</b>` : `<b class="mut">${wtrs === null ? "Loading\u2026" : "Not assigned"}</b>`; }
+  function pmChart() { if (!hs || hs.error) return '<div id="pmh"></div>'; const p = hs.paid || {}, tot = (p.cash || 0) + (p.upi || 0) + (p.card || 0), bar = (l, v, col) => `<div class="pmr"><span>${l}</span><i><u style="width:${tot ? Math.round((v || 0) * 100 / tot) : 0}%;background:${col}"></u></i><b>${rs(v || 0)}</b><em>${tot ? Math.round((v || 0) * 100 / tot) : 0}%</em></div>`; return `<div class="card flat pmb" id="pmh"><b>Payment Mode Breakdown</b> <span class="xs mut">today</span>${bar("Cash", p.cash, "#16A34A")}${bar("UPI", p.upi, "#2563EB")}${bar("Card", p.card, "#7C3AED")}</div>`; }
   function odetHtml() {
     const o = d.orders.find(x => x.id === odId); if (!o) return "";
     const tm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -5119,7 +5125,8 @@ async function staffView(slug, kitLogin) {
       <div class="flg sm2">${free.map(t => `<button class="flt free ${moveTo === t ? "sel" : ""}" data-act="mvpick" data-t="${t}"><b>T${String(t).padStart(2, "0")}</b><span>Available</span></button>`).join("") || '<p class="mut sm">No free table right now.</p>'}</div>
       <div class="row" style="margin-top:8px"><button class="s ok" data-act="mvgo" ${moveTo === null ? "disabled" : ""}>${li("move")} ${moveTo === null ? "Choose a table" : "Move to T" + String(moveTo).padStart(2, "0")}</button><button class="s sec" data-act="mvx">Cancel</button></div></div>` : "";
     return `<div class="od-ov" data-ov="fl"><div class="od-sh"><div class="row nw"><h3 class="sp" style="margin:0">${esc(tblName(sel))}</h3><span class="ob ${st[0] === "free" ? "ob-b" : "ob-g"}">${st[1]}</span><button class="s sec" data-act="flx">Close</button></div>
-      <div class="dr-g"><div><small>Customers seated</small><b>${ss.length}</b></div><div><small>Live bill</small><b>${rs(sum)}</b></div><div><small>Assigned waiter</small><b class="mut">Not assigned</b></div><div><small>Payment</small><b class="${sum > 0 ? "bad" : "good"}">${sum > 0 ? "Unpaid" : "Nothing due"}</b></div></div>
+      <div class="dr-g"><div><small>Customers seated</small><b>${ss.length}</b></div><div><small>Live bill</small><b>${rs(sum)}</b></div><div><small>Assigned waiter</small>${wtrSel(sel)}</div>${ss.length && ss[0].at ? `<div><small>Session started</small><b>${new Date(Math.min(...ss.map(s => s.at))).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b></div>` : ""}<div><small>Payment</small><b class="${sum > 0 ? "bad" : "good"}">${sum > 0 ? "Unpaid" : "Nothing due"}</b></div></div>
+      ${sel > 0 ? `<div class="tqp"><div class="tqs">${(() => { try { return qrSvg(custLink(slug, sel)); } catch (e) { return ""; } })()}</div><div class="xs mut">Table QR<br>${esc(tblName(sel))}</div></div>` : ""}
       ${calls.map(k => `<div class="row nw wcall2"><span class="sp">${li("bell")} Waiter called${k.reason ? ": " + esc(k.reason) : ""} ${Math.max(0, Math.round((d.now - k.at) / 60000))} min ago</span>${callBtn(k)}</div>`).join("")}
       <h3 style="margin:12px 0 4px">Running orders</h3>${os.map(o => `<div class="sm" style="margin-top:6px"><b>#CS${o.id}</b> <span class="ob ${ST_B[o.status]}">${ST_L[o.status]}</span> <span class="mut xs">${Math.max(0, Math.round((d.now - o.at) / 60000))} min</span><div class="mut xs">${o.lines.map(l => l.q + "× " + esc(l.name)).join(", ")}</div></div>`).join("") || '<p class="mut sm">No running orders.</p>'}
       <div class="row" style="margin-top:12px"><button class="s" data-act="flgo" data-t="orders">Orders</button>${canBill() && ss.length ? `<button class="s ok" data-act="flbill" data-t="${sel}">Bill & Payment</button>` : ""}${sel > 0 ? `<button class="s sec" data-act="tclose">Close Session / Mark Available</button>` : ""}${canBill() && ss.length && sel > 0 && !moveOpen ? `<button class="s sec" data-act="mvopen">${li("move")} Move Table</button>` : ""}</div>${move}</div></div>`;
@@ -5245,7 +5252,7 @@ async function staffView(slug, kitLogin) {
         <div class="xs mut">${fmtT(x.at)} · ${esc(tblName(x.tbl))} · code ${esc(x.scode || "")} · ...${esc(x.phone.slice(-4))}${x.ref ? " · ref " + esc(x.ref) : ""} · ${esc(x.by)}</div><div class="xs">Verify code: <b style="font-family:monospace;letter-spacing:2px">${esc(x.code)}</b></div>
         <div class="row" style="margin-top:8px"><button class="s ok" data-act="wa" data-g="${esc(x.gid)}" data-tx="${esc("Hello! Your receipt from " + d.cafe.name + " for " + rs(x.amount) + ": " + slipLink(slug, x.rno, x.code))}">${li("chat")} WhatsApp PDF Receipt</button><button class="s sec" data-act="ledpr" data-n="${x.rno}" data-c="${esc(x.code)}">${li("receipt")} Print</button></div></div>`).join("") : '<p class="mut">No payments yet.</p>'}`;
   }
-  async function loadHs() { try { const r = await rpc("owner_hisaab", { p_slug: slug, p_pin: pin, p_days: hsDays }); hs = r; } catch (e) { hs = { error: 1 }; } if (tab === "pay") { const el = app.querySelector("#hsx"); if (el) el.innerHTML = hsHtml(); } }
+  async function loadHs() { try { const r = await rpc("owner_hisaab", { p_slug: slug, p_pin: pin, p_days: hsDays }); hs = r; } catch (e) { hs = { error: 1 }; } if (tab === "pay") { const el = app.querySelector("#hsx"); if (el) el.innerHTML = hsHtml(); } else if (tab === "home") { const el = app.querySelector("#pmh"); if (el) el.outerHTML = pmChart(); } }
   function hsHtml() {
     const tabs = `<div class="seg2 sm" style="margin-bottom:10px">${[[1, "Today"], [7, "7 Days"], [30, "30 Days"]].map(([n, l]) => `<button class="${hsDays === n ? "on" : ""}" style="${hsDays === n ? "background:#2563EB" : ""}" data-act="hsd" data-n="${n}">${l}</button>`).join("")}</div>`;
     if (!hs) return tabs + '<div class="skel" style="height:150px"></div>'; if (hs.error) return tabs + '<p class="mut">Could not load the summary.</p>';
@@ -5506,6 +5513,8 @@ async function staffView(slug, kitLogin) {
     if (tab === "guests" && !crm) loadCrm();
     if (tab === "pay" && !led) loadLed();
     if (tab === "pay" && !hs) loadHs();
+    if (tab === "home" && role === "owner" && !hs) loadHs();
+    if (tab === "floor" && role === "owner" && !wtrs) loadWtrs();
     if (tab === "menu" && edit) { const el = app.querySelector("#ed"); if (el) mountEditor(el, edit.items, { off: (id, v) => rpc("owner_item_off", { p_slug: slug, p_pin: pin, p_item: id, p_off: v }), save: () => { const sb = app.querySelector('[data-act="edsave"]'); if (sb && !sb.disabled) sb.click(); } }); }
     else if (tab === "menu" && !edit && isStaffOwner() && can("menu_edit") && !edLoading && !edFail) {
       edLoading = true;
