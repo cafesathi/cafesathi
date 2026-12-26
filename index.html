@@ -916,6 +916,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .mm-f select{flex:0 0 auto!important;width:210px!important;max-width:45%!important}.mm-s{flex:1 1 0!important}
 @media(min-width:900px){#gsnd{left:auto!important;right:18px;bottom:18px!important}}
 .mm-f>.pkb,.mm-f>.pk,.mm-f>div:not(.mm-s){flex:0 0 210px!important;width:210px!important;max-width:45%!important;min-width:0}.mm-f .mm-s{flex:1 1 auto!important;min-width:140px!important}
+.odl{background:none;border:0;padding:0;margin:0;text-align:left;font:700 16px var(--serif);color:inherit;text-decoration:underline dotted;cursor:pointer;width:auto}
+.pmb{margin-top:10px}.pmr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.pmr span{width:42px}.pmr i{flex:1;height:10px;border-radius:6px;background:#E6ECF7;overflow:hidden}.pmr u{display:block;height:100%;border-radius:6px}.pmr b{min-width:64px;text-align:right}.pmr em{width:34px;font-style:normal;color:#64748B;text-align:right}
 </style>
 </head>
 <body>
@@ -4802,7 +4804,7 @@ async function staffView(slug, kitLogin) {
     const fn = { home: homeHtml, orders: ordersHtml, floor: floorHtml, bill: billHtml, pay: payHtml, menu: menuHtml, stats: statsHtml, guests: guestsHtml, settings: settingsHtml, more: moreHtml }[tab];
     const seg = !dm() && (tab === "bill" || tab === "pay") ? `<div class="seg"><button class="${tab === "bill" ? "on" : ""}" data-act="tab" data-t="bill">Counter</button><button class="${tab === "pay" ? "on" : ""}" data-act="tab" data-t="pay">Receipts</button></div>` : "";
     const back = ["menu", "stats", "guests", "settings"].includes(tab) ? `<button class="bk" data-act="tab" data-t="more">${li("chev")} Back to More</button>` : "";
-    el.innerHTML = `<div class="sw">${back}${seg}${fn()}</div>` + "" + (alertsOpen ? alertsHtml() : "") + (tab === "floor" && flT !== null ? drawerHtml() : "");
+    el.innerHTML = `<div class="sw">${back}${seg}${fn()}</div>` + "" + (alertsOpen ? alertsHtml() : "") + (tab === "floor" && flT !== null ? drawerHtml() : "") + (odId !== null ? odetHtml() : "");
     mounts(); window.scrollTo(0, y); tickEta(); tickCd();
   }
   const kpi = (ic, tone, val, label, sub, go) => `<div class="kpi k-${tone}" ${go ? `data-act="tab" data-t="${go}" role="button" style="cursor:pointer"` : ""}><span class="ki tn-${tone}">${li(ic)}</span><b>${val}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ""}</div>`;
@@ -4901,7 +4903,7 @@ async function staffView(slug, kitLogin) {
       ${o.lines.length > 1 ? `<div class="sm" style="margin:6px 0 2px"><b>What to cancel?</b> Pick one item in the list above, or the whole order.</div><label class="cxl"><input type="radio" name="cxl-${o.id}" data-act="cxline" data-id="${o.id}" data-i="-1" ${cx.line === -1 ? "checked" : ""}> Whole order</label>` : ""}
       <label class="cxl"><input type="checkbox" id="cx-off" data-act="cxoff" ${cx.off ? "checked" : ""}> Mark the item(s) Out of Stock so customers cannot reorder</label>
       <div class="row" style="margin-top:8px"><button class="s bad" data-act="cxgo" data-id="${o.id}">Confirm Cancel</button><button class="s sec" data-act="cxclose">Keep Order</button></div></div>` : "";
-    return `<div class="card oc ${o.status}"><div class="row nw"><span class="ob ${o.tbl ? "ob-b" : "ob-p"}">${li(o.tbl ? "tables" : "bag")} ${esc(tblName(o.tbl))}</span><b class="sp" style="font:700 16px var(--serif)">${o.code ? esc(o.code) : "#" + o.id}</b><span class="xs mut">${fmtT(o.at)} · ${age} min</span></div>
+    return `<div class="card oc ${o.status}"><div class="row nw"><span class="ob ${o.tbl ? "ob-b" : "ob-p"}">${li(o.tbl ? "tables" : "bag")} ${esc(tblName(o.tbl))}</span><button class="odl sp" data-act="odet" data-id="${o.id}" aria-label="View full bill">${o.code ? esc(o.code) : "#CS" + o.id}</button><span class="xs mut">${fmtT(o.at)} · ${age} min</span></div>
       <div style="margin:8px 0">${linesOf(o, role === "kitchen" || tab === "orders" ? station : "all", cxOpen)}</div>${o.note ? `<div class="spn">${li("note")} <span><b>Special instruction</b><br>${esc(o.note)}</span></div>` : ""}
       ${o.status === "rejected" && o.reason ? `<div class="sm" style="color:var(--bad)">${esc(o.reason)}</div>` : ""}
       <div class="row" style="margin-top:8px"> ${role !== "kitchen" && o.stn && o.stn.length > 1 && ["accepted", "prep"].includes(o.status) ? o.stn.map(x => `<span class="ob ${o.stp && o.stp[x] === "ready" ? "ob-g" : o.stp && o.stp[x] === "prep" ? "ob-a" : "ob-b"}">${li(STN_I[x])} ${o.stp && o.stp[x] === "ready" ? "ready" : o.stp && o.stp[x] === "prep" ? "preparing" : "queued"}</span>`).join("") : ""}<span class="ob ${ST_B[o.status]}">${ST_L[o.status]}</span>${eta}<span class="sp"></span>${role !== "kitchen" ? `<b>${rs(o.total)}</b>` : ""}</div>
@@ -5075,7 +5077,19 @@ async function staffView(slug, kitLogin) {
     catch (e) { rnS = Object.assign(rnS || {}, { loading: false, err: msg(e) }); }
     rnDraw();
   }
-  let flT = null;
+  let flT = null, odId = null;
+  function odetHtml() {
+    const o = d.orders.find(x => x.id === odId); if (!o) return "";
+    const tm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const sub = o.lines.reduce((x, l) => x + (l.price || 0) * (l.q || 1), 0);
+    const ss = o.tbl > 0 ? d.sessions.filter(s => s.tbl === o.tbl) : [], paid = o.status === "done";
+    return `<div class="od-ov" data-ov="od"><div class="od-sh"><div class="row nw"><h3 class="sp" style="margin:0">Order #CS${o.id}</h3><span class="ob ${ST_B[o.status]}">${ST_L[o.status]}</span><button class="s sec" data-act="odx">Close</button></div>
+      <div class="dr-g"><div><small>Table</small><b>${o.tbl > 0 ? "Table " + o.tbl : "Takeaway"}</b></div><div><small>Payment</small><b class="${paid ? "good" : "bad"}">${paid ? "Paid" : o.status === "rejected" ? "Cancelled" : "Unpaid"}</b></div></div>
+      <h3 style="margin:12px 0 4px">Items</h3>${o.lines.map(l => `<div class="row nw sm" style="margin:4px 0"><span class="sp"><b>${l.q || 1}\u00d7 ${esc(l.name)}</b>${l.opts || l.note ? `<div class="mut xs">${esc(l.opts || l.note)}</div>` : ""}</span>${l.price != null ? `<b>${rs((l.price || 0) * (l.q || 1))}</b>` : ""}</div>`).join("")}
+      ${o.note ? `<div class="spn">${li("note")} <span><b>Special instruction</b><br>${esc(o.note)}</span></div>` : ""}
+      <div class="row nw" style="margin-top:8px"><b class="sp">Total</b><b>${rs(o.total != null ? o.total : sub)}</b></div>
+      <h3 style="margin:12px 0 4px">Timeline</h3><div class="sm"><div>Received \u2022 ${tm(o.at)}</div>${o.eta_at ? `<div>Kitchen ETA \u2022 ${tm(o.eta_at)}</div>` : ""}<div>Now \u2022 ${ST_L[o.status]}</div></div></div></div>`;
+  }
   function tblState(t) {
     const ss = d.sessions.filter(s => s.tbl === t), os = d.orders.filter(o => o.tbl === t && SOON.includes(o.status));
     const claim = ss.some(s => s.claim);
@@ -5108,7 +5122,7 @@ async function staffView(slug, kitLogin) {
       <div class="dr-g"><div><small>Customers seated</small><b>${ss.length}</b></div><div><small>Live bill</small><b>${rs(sum)}</b></div><div><small>Assigned waiter</small><b class="mut">Not assigned</b></div><div><small>Payment</small><b class="${sum > 0 ? "bad" : "good"}">${sum > 0 ? "Unpaid" : "Nothing due"}</b></div></div>
       ${calls.map(k => `<div class="row nw wcall2"><span class="sp">${li("bell")} Waiter called${k.reason ? ": " + esc(k.reason) : ""} ${Math.max(0, Math.round((d.now - k.at) / 60000))} min ago</span>${callBtn(k)}</div>`).join("")}
       <h3 style="margin:12px 0 4px">Running orders</h3>${os.map(o => `<div class="sm" style="margin-top:6px"><b>#CS${o.id}</b> <span class="ob ${ST_B[o.status]}">${ST_L[o.status]}</span> <span class="mut xs">${Math.max(0, Math.round((d.now - o.at) / 60000))} min</span><div class="mut xs">${o.lines.map(l => l.q + "× " + esc(l.name)).join(", ")}</div></div>`).join("") || '<p class="mut sm">No running orders.</p>'}
-      <div class="row" style="margin-top:12px"><button class="s" data-act="flgo" data-t="orders">Orders</button>${canBill() && ss.length ? `<button class="s ok" data-act="flbill" data-t="${sel}">Bill & Payment</button>` : ""}${canBill() && ss.length && sel > 0 && !moveOpen ? `<button class="s sec" data-act="mvopen">${li("move")} Move Table</button>` : ""}</div>${move}</div></div>`;
+      <div class="row" style="margin-top:12px"><button class="s" data-act="flgo" data-t="orders">Orders</button>${canBill() && ss.length ? `<button class="s ok" data-act="flbill" data-t="${sel}">Bill & Payment</button>` : ""}${sel > 0 ? `<button class="s sec" data-act="tclose">Close Session / Mark Available</button>` : ""}${canBill() && ss.length && sel > 0 && !moveOpen ? `<button class="s sec" data-act="mvopen">${li("move")} Move Table</button>` : ""}</div>${move}</div></div>`;
   }
 
   /* ---------- counter / bill ---------- */
@@ -5236,7 +5250,7 @@ async function staffView(slug, kitLogin) {
     const tabs = `<div class="seg2 sm" style="margin-bottom:10px">${[[1, "Today"], [7, "7 Days"], [30, "30 Days"]].map(([n, l]) => `<button class="${hsDays === n ? "on" : ""}" style="${hsDays === n ? "background:#2563EB" : ""}" data-act="hsd" data-n="${n}">${l}</button>`).join("")}</div>`;
     if (!hs) return tabs + '<div class="skel" style="height:150px"></div>'; if (hs.error) return tabs + '<p class="mut">Could not load the summary.</p>';
     return tabs + `<div class="hs"><div class="hc" style="background:#DBEAFE;color:#1E3A8A"><span>Gross Sales</span><b>${rs(hs.gross)}</b></div><div class="hc" style="background:#FEF3C7;color:#78350F"><span>Discounts</span><b>- ${rs(hs.discounts)}</b></div><div class="hc" style="background:#FEE2E2;color:#7F1D1D"><span>Refunds</span><b>- ${rs(hs.refunds)}</b></div><div class="hc" style="background:#DCFCE7;color:#14532D"><span>Orders</span><b>${hs.orders}</b></div><div class="hc net"><span>Net Sales (Gross - Discounts - Refunds)</span><b style="font-size:28px">${rs(hs.net)}</b></div></div>
-      <div class="xs mut" style="margin-top:8px">Received: Cash ${rs((hs.paid || {}).cash)} · UPI ${rs((hs.paid || {}).upi)} · Card ${rs((hs.paid || {}).card)}</div>`;
+      ${(() => { const p = hs.paid || {}, tot = (p.cash || 0) + (p.upi || 0) + (p.card || 0), bar = (l, v, col) => `<div class="pmr"><span>${l}</span><i><u style="width:${tot ? Math.round((v || 0) * 100 / tot) : 0}%;background:${col}"></u></i><b>${rs(v || 0)}</b><em>${tot ? Math.round((v || 0) * 100 / tot) : 0}%</em></div>`; return `<div class="card flat pmb"><b>Payment Mode Breakdown</b>${bar("Cash", p.cash, "#16A34A")}${bar("UPI", p.upi, "#2563EB")}${bar("Card", p.card, "#7C3AED")}</div>`; })()}`;
   }
   function payHtml() {
     return `<div class="card"><h3 style="margin:0 0 8px">Hisaab Summary</h3><div id="hsx">${hsHtml()}</div></div><div class="card"><h3> Verify receipt</h3><div class="sm mut">If a customer says they paid, enter the receipt number and code here to confirm the payment is real.</div>
@@ -5486,7 +5500,7 @@ async function staffView(slug, kitLogin) {
   /* ---------- mount editor / brand after draw ---------- */
   async function ensureMedia() { if (media) return; try { media = await rpc("cafe_media", { p_slug: slug }); } catch (e) { media = { photos: {}, logo: null, cover: null }; } }
   function mounts() {
-    app.querySelectorAll(".od-ov").forEach(ov => { ov.onclick = e => { if (e.target === ov) (ov.dataset.ov === "al" ? H.alclose : H.flx)(); }; });
+    app.querySelectorAll(".od-ov").forEach(ov => { ov.onclick = e => { if (e.target === ov) (ov.dataset.ov === "al" ? H.alclose : ov.dataset.ov === "od" ? H.odx : H.flx)(); }; });
     if (tab === "stats" && !rep && role === "owner") loadRep(0);
     if (tab === "stats" && !fbk && (!isStf() || can("reports_view"))) loadFb();
     if (tab === "guests" && !crm) loadCrm();
@@ -5550,6 +5564,12 @@ async function staffView(slug, kitLogin) {
     mvgo: () => { const from = flT, to = moveTo; if (from === null || to === null) return; moveOpen = false; moveTo = null; flT = to;
       run(async () => { await rpc("owner_move_table", { p_slug: slug, p_pin: pin, p_from: from, p_to: to }); toast("Moved to T" + String(to).padStart(2, "0") + ". Orders were not cancelled."); }); },
     flpick: b => { flT = +b.dataset.t; moveOpen = false; moveTo = null; drawBody(); },
+    odet: b => { odId = +b.dataset.id; drawBody(); },
+    odx: () => { odId = null; drawBody(); },
+    tclose: () => { const sel = flT, os = d.orders.filter(o => o.tbl === sel && SOON.includes(o.status)), sum = d.sessions.filter(s => s.tbl === sel).reduce((x, s) => x + s.total, 0);
+      if (os.length || sum > 0) return toast("Cannot close table while active orders or unpaid bill remain", "err");
+      if (d.sessions.some(s => s.tbl === sel)) { H.flbill({ dataset: { t: String(sel) } }); return; }
+      toast("This table is already available", "ok"); },
     flx: () => { flT = null; moveOpen = false; moveTo = null; drawBody(); },
     flgo: b => H.tab({ dataset: { t: b.dataset.t } }),
     flbill: b => { q = String(b.dataset.t); H.tab({ dataset: { t: "bill" } }); },
