@@ -921,6 +921,7 @@ button:not(:disabled):active{transform:scale(.97)}
 .oh-br{font-weight:600;font-size:.6em;opacity:.85}.tqp{display:flex;align-items:center;gap:12px;margin:10px 0}.tqs{width:84px;height:84px;background:#fff;border:1px solid #DCE5F5;border-radius:10px;padding:5px}.tqs svg{width:100%;height:100%;display:block}.cwx{width:100%}
 .fpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.fpc{border:1px solid #DCE5F5;border-radius:12px;padding:8px;background:#fff}.fpc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#EEF3FB}.fpc input,.fpc select{margin:6px 0 0!important;font-size:12.5px;padding:6px 8px}
 .od-sh .grab,.al-sh .grab,.lbsh .grab{width:44px;height:5px;border-radius:5px;background:#CBD5E1;margin:8px auto 8px}@media(min-width:900px){.od-sh .grab,.al-sh .grab,.lbsh .grab{display:none}}
+.cbk{width:26px;height:26px;min-width:26px;padding:0!important;border-radius:8px;border:2px solid #94A3B8;background:#fff;display:grid;place-items:center;color:#fff;margin:0!important}.cbk.on{background:#16A34A;border-color:#16A34A}.cbk svg{width:16px;height:16px}.cbr.on{background:#F0FDF4}
 </style>
 </head>
 <body>
@@ -1725,7 +1726,7 @@ function mountEditor(el, items, opts) {
     const provs = Object.keys(PHOTO_PROVIDERS); const pv = it._pv || provs[0];
     const grid = it._pst === "load" ? '<div class="mut sm" style="padding:10px 0">Searching photos…</div>'
       : it._pst ? `<div class="sm" style="padding:10px 0;color:var(--bad)">${esc(it._pst)}</div>`
-      : (it._hits || []).length ? `<div class="pfg">${it._hits.map((h, n) => `<button data-e="pfpick" data-i="${i}" data-n="${n}" aria-label="Choose this photo"><img src="${esc(h.thumb)}" alt="" loading="lazy" decoding="async"><span>${esc(h.by || h.src)}</span></button>`).join("")}</div>`
+      : (it._hits || []).length ? `<div class="pfg">${it._hits.map((h, n) => `<button data-e="pfpick" data-i="${i}" data-n="${n}" aria-label="Choose this photo"><img src="${esc(h.thumb)}" alt="" loading="lazy" decoding="async"><span>${h.fpb ? "\u2713 Verified" : "Stock photo"}</span></button>`).join("")}</div>`
       : it._hits ? '<div class="mut sm" style="padding:10px 0">No photo found for this name. Try another name (for example in English) or upload your own photo.</div>' : "";
     return `<div class="pf"><div class="row nw"><input class="sp" data-pq="1" placeholder="Search a photo, e.g. chicken roll" value="${esc(it._pq != null ? it._pq : it.name)}" style="margin:0"><button class="s" data-e="pfgo" data-i="${i}">Search</button></div>
       
@@ -1811,7 +1812,8 @@ function mountEditor(el, items, opts) {
     if (!window.Tesseract) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = res; sc.onerror = () => rej(new Error("ocr_load")); document.head.appendChild(sc); });
     const bmp = await new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("ocr_img")); im.src = u; });
     const sc = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)); const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); const cx = cv.getContext("2d"); cx.filter = "grayscale(1) contrast(1.35)"; cx.drawImage(bmp, 0, 0, cv.width, cv.height);
-    const r = await window.Tesseract.recognize(cv, "eng"); return (r && r.data && r.data.text) || "";
+    let lastP = 0; const job = window.Tesseract.recognize(cv, "eng", { logger: m => { if (m && m.progress != null && imp && Date.now() - lastP > 600) { lastP = Date.now(); imp.msg = "Reading menu photo... " + Math.round((m.progress || 0) * 100) + "% (" + String(m.status || "").replace(/_/g, " ") + ")"; const mg = el.querySelector(".mm-pg ~ .sm,.sm[style*='var(--fg)']"); if (mg) mg.textContent = imp.msg; } } });
+    const r = await Promise.race([job, new Promise((_, rej) => setTimeout(() => rej(new Error("ocr_timeout")), 150000))]); return (r && r.data && r.data.text) || "";
   }
   const impHtml = () => {
     if (!imp) return impOk ? `<div class="mm-ok">${li("check")} ${esc(impOk)}</div>` : "";
@@ -1863,8 +1865,22 @@ function mountEditor(el, items, opts) {
     if (inp.id === "imp-t") { imp.text = inp.value; return; }
     if (inp.dataset.pq) { items[+inp.closest(".ed-i").dataset.i]._pq = inp.value; return; } const f = inp.dataset.f; if (!f) return; const card = inp.closest(".ed-i"); const it = items[+card.dataset.i];
     it[f] = inp.type === "checkbox" ? inp.checked : inp.value;
+    if (f === "cat") it._cTouched = true;
     if (f === "name" || f === "cat") card.querySelector('[data-r="tile"]').innerHTML = tile(it);
+    if (f === "name") { clearTimeout(it._t); it._t = setTimeout(() => autoFill(it, card), 250); }
   };
+  /* typing a name: Verified photo from the Super Admin bank is chosen automatically, and category and veg tag are filled in when still empty */
+  async function autoFill(it, card) {
+    const q = String(it.name || "").trim(); if (q.length < 3 || !document.body.contains(card)) return;
+    const k = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const setCat = c => { if (c && !it._cTouched && (it._new || !it.cat) && c !== it.cat) { it.cat = c; const ci = card.querySelector('[data-f="cat"]'); if (ci) ci.value = c; } };
+    const setVeg = () => { if (!it._vTouched && (it._new || !it.v)) { const v = guessVeg(q); if (v && v !== it.v) { it.v = v; card.querySelectorAll('[data-e="veg"]').forEach(bt => { const on = bt.dataset.k === v; bt.classList.toggle("on", on); bt.classList.toggle(bt.dataset.k, on); }); } } };
+    setCat(guessCat(q)); setVeg();
+    const v = await fpbSearch(q); if (String(it.name || "").trim() !== q) return;
+    const top = v.find(x => k(x.name) === k(q)) || v.find(x => k(q).includes(k(x.name)) || k(x.name).includes(k(q)));
+    if (!top) return; setCat(top.cat);
+    if (!it.photo || it._autoPh) { try { const r = await bankPick(top); if (String(it.name || "").trim() !== q) return; it.photo = r.photo; it.pc = r.pc; it.pu = ""; it.pchg = true; it._autoPh = true; const t = card.querySelector('[data-r="tile"]'); if (t) t.innerHTML = tile(it); } catch (e) {} }
+  }
   el.onchange = e => { if (e.target.dataset.f === "optsText") { const card = e.target.closest(".ed-i"); const it = items[+card.dataset.i]; it.optsText = e.target.value; render(); } };
   el.onkeydown = e => { if (e.key === "Enter" && e.target.dataset.pq) { e.preventDefault(); const b = e.target.closest(".ed-i").querySelector('[data-e="pfgo"]'); if (b) b.click(); } };
   async function pfSearch(i) {
@@ -1898,7 +1914,7 @@ function mountEditor(el, items, opts) {
     else if (a === "addnew") { items.push({ id: "", name: "", price: "", mrp: "", cat: "", d: "", v: "v", prep: "", st: "", free: "", optsText: "", por: {}, fl: "", fc: "", addons: [], off: false, photo: "", pchg: false, _new: true }); editI = items.length - 1; q = ""; render(); }
     else if (a === "edit") { editI = i; render(); }
     else if (a === "sx") closeSheet();
-    else if (a === "veg") { items[i].v = items[i].v === b.dataset.k ? "" : b.dataset.k; render(); }
+    else if (a === "veg") { items[i]._vTouched = true; items[i].v = items[i].v === b.dataset.k ? "" : b.dataset.k; render(); }
     else if (a === "autoph") { autoPh = !autoPh; render(); }
     else if (a === "tg") { const it = items[i]; const was = it.off; it.off = !was; b.classList.toggle("on", !it.off); b.setAttribute("aria-checked", String(!it.off)); const lb = b.parentNode.querySelector(".mm-st"); if (lb) { lb.textContent = it.off ? "Out of Stock" : "In Stock"; lb.classList.toggle("out", !!it.off); }
       toast(it.off ? "Item marked Out of Stock" : "✓ Item marked In Stock");
@@ -1922,7 +1938,7 @@ function mountEditor(el, items, opts) {
       const fl = await pickFiles("image/*,.pdf,.csv,.txt,text/csv,text/plain,application/pdf"); if (!fl.length) return;
       imp.msg = "Reading " + fl.length + " file" + (fl.length > 1 ? "s" : "") + "..."; render();
       try { let tx = ""; let k = 0; for (const f of fl.slice(0, 12)) { k++; if (/^image\//.test(f.type)) { imp.msg = "Reading menu photo " + k + " of " + Math.min(fl.length, 12) + "... this can take a minute"; render(); tx += await imgToText(f) + "\n"; } else tx += (/\.pdf$/i.test(f.name) || f.type === "application/pdf" ? await pdfToText(f) : await f.text()) + "\n"; } imp.text = tx; imp.rows = parseMenuText(imp.text); imp.msg = imp.rows.length ? "Check the list below. You can edit anything later." : "No items with prices found. Use a clearer photo or paste the list as text."; }
-      catch (er) { imp.msg = /ocr_load/.test(er.message) ? "Could not load the photo reader. Check your internet, or paste the menu as text." : /pdfjs_load/.test(er.message) ? "Could not load the PDF reader. Check your internet or paste the menu as text." : "Could not read this file. Paste the menu as text instead."; }
+      catch (er) { imp.msg = /ocr_timeout/.test(er.message) ? "Reading took too long. Try a clearer, smaller photo (one menu page at a time) or paste the menu as text." : /ocr_load/.test(er.message) ? "Could not load the photo reader. Check your internet, or paste the menu as text." : /pdfjs_load/.test(er.message) ? "Could not load the PDF reader. Check your internet or paste the menu as text." : "Could not read this file. Paste the menu as text instead."; }
       render();
     }
     else if (a === "bulkph") {
@@ -1943,13 +1959,13 @@ function mountEditor(el, items, opts) {
       const have = new Set(items.map(x => x.name.trim().toLowerCase())); const add0 = imp.rows.filter(r => !have.has(r.name.toLowerCase()));
       const hits = autoPh ? await bankMatchMany(add0.map(r => r.name)) : {}; const news = [];
       add0.forEach(r => { const cm = CATALOG.find(c => c[0].toLowerCase() === r.name.toLowerCase());
-        const cat = r.cat && r.cat !== "Menu" ? r.cat : (cm ? cm[1] : "Menu");
+        const cat = r.cat && r.cat !== "Menu" ? r.cat : (cm ? cm[1] : (guessCat(r.name) || "Menu"));
         const it = { id: "", name: r.name, price: String(r.price), mrp: "", cat, d: CAT_DESC[cat] || (cm && CAT_DESC[cm[1]]) || "", v: NONVEG.test(r.name) ? "n" : "v", prep: "", st: "", free: "", por: r.por ? { Half: String(r.por.Half), Full: String(r.por.Full) } : {}, fl: "", fc: "", addons: [],
           optsText: (cm ? (TPL_SETS[cm[2]] || []).map(k => TPL[k]).join("; ") : "") || modsFor(r.name, cat), off: false, photo: "", pchg: false };
         items.push(it); news.push(it); });
       imp.busy = "Adding photos..."; render(); let ok = 0;
-      for (let n = 0; n < news.length; n++) { const h = hits[news[n].name]; if (!h) continue; imp.busy = "Photo " + (ok + 1) + "..."; try { const r = await bankPick({ bank: true, id: h.id, data: h.data || "", full: h.url || "" }); news[n].photo = r.photo; news[n].pc = r.pc; news[n].pu = ""; news[n].pchg = true; ok++; } catch (er) {} }
-      const cnt = news.length; imp = null; impOk = "Menu imported successfully! " + cnt + " items added. Tap Save menu below to publish."; render(); toast(cnt + " items added" + (ok ? ", " + ok + " with photos" : "") + ". Tap Find Photo or Auto-add photos for the rest, then Save.");
+      for (let n = 0; n < news.length; n++) { const h = hits[news[n].name]; if (!h) continue; imp.busy = "Photo " + (ok + 1) + "..."; try { const r = await bankPick({ bank: true, fpb: !!h.fpb, id: h.id, data: h.data || "", full: h.url || "" }); if (h.fpb && !news[n].cat && h.cat) news[n].cat = h.cat; news[n].photo = r.photo; news[n].pc = r.pc; news[n].pu = ""; news[n].pchg = true; ok++; } catch (er) {} }
+      const cnt = news.length; imp = null; impOk = "Menu imported successfully! " + cnt + " items added. Saving to your live menu..."; render(); if (opts && opts.save) setTimeout(() => opts.save(), 150); toast(cnt + " items added" + (ok ? ", " + ok + " with photos" : "") + ". Tap Find Photo or Auto-add photos for the rest, then Save.");
     }
     else if (a === "pflink") {
       const it = items[i], inp = b.closest(".pf").querySelector("[data-pl]"); const u = (inp.value || "").trim();
@@ -1965,7 +1981,7 @@ function mountEditor(el, items, opts) {
       if (!have) it.optsText = (it.optsText.trim() ? it.optsText.trim().replace(/;\s*$/, "") + "; " : "") + line; render();
     } else if (a === "photo") {
       const f = await pickFile("image/*"); if (!f) return;
-      try { items[i].photo = await shrink(f, 720, 540, 95000, false); items[i].pc = ""; items[i].pu = ""; items[i].pchg = true; render(); } catch (er) { toast(msg(er)); }
+      try { items[i].photo = await shrink(f, 720, 540, 95000, false); items[i].pc = ""; items[i].pu = ""; items[i].pchg = true; items[i]._autoPh = false; if (!String(items[i].name || "").trim()) { const nm = nameFromFile(f.name); if (nm.length >= 2) { items[i].name = nm; if (!items[i].cat) items[i].cat = guessCat(nm); if (!items[i].v) items[i].v = guessVeg(nm); } } render(); } catch (er) { toast(msg(er)); }
     } else if (a === "nophoto") { items[i].photo = ""; items[i].pc = ""; items[i].pu = ""; items[i].pchg = true; render(); }
     else if (a === "pfopen") { const it = items[i]; it._find = !it._find; render(); if (it._find && !it._hits && String(it.name).trim().length >= 2) pfSearch(i); }
     else if (a === "pfgo") { items[i]._ext = false; pfSearch(i); }
@@ -1973,7 +1989,7 @@ function mountEditor(el, items, opts) {
     else if (a === "pfprov") { items[i]._pv = b.dataset.k; pfSearch(i); }
     else if (a === "pfpick") {
       const it = items[i], h = (it._hits || [])[+b.dataset.n]; if (!h) return; b.disabled = true;
-      try { const r = h.bank ? await bankPick(h) : await photoPick(h); it.photo = r.photo; it.pc = r.pc; it.pu = r.pu; it.pchg = true; it._find = false; it._hits = null; photoUsed(h, it.name, it.cat); render(); toast("Photo added. Do not forget to tap Save below."); }
+      try { const r = h.bank ? await bankPick(h) : await photoPick(h); it.photo = r.photo; it.pc = r.pc; it.pu = r.pu; it.pchg = true; it._autoPh = false; it._find = false; it._hits = null; if (h.fpb) { if (!String(it.name || "").trim() && h.name) it.name = h.name; if (!it.cat && h.cat) it.cat = h.cat; if (!it.v) it.v = guessVeg(it.name); } photoUsed(h, it.name, it.cat); render(); toast("Photo added. Do not forget to tap Save below."); }
       catch (er) { b.disabled = false; toast("This photo could not be loaded (" + String(er.message || "?").replace("photo_", "") + "), choose another."); }
     }
   };
@@ -2204,14 +2220,29 @@ function photoUsed(h, name, cat) {
   const url = /^https:\/\/(images\.unsplash\.com|upload\.wikimedia\.org|api\.openverse\.org)\//.test(h.full || "") ? h.full : (/^https:\/\/(upload\.wikimedia\.org|api\.openverse\.org)\//.test(h.thumb || "") ? h.thumb : null); if (!url || !name) return;
   rpc("bank_add", { p_name: name, p_cat: cat || "", p_url: url, p_attr: ((h.by || "Unknown") + " · " + h.lic + " · " + h.src).slice(0, 160), p_srcurl: /^https:\/\//.test(h.srcUrl || "") ? h.srcUrl : null, p_dl: h.dl || null }).catch(() => {});
 }
-async function bankSearch(q) { try { const r = await rpc("bank_search", { p_q: q }); return (r || []).map(bankHit); } catch (e) { return []; } }
-async function bankMatchMany(names) { try { return await rpc("bank_match", { p_names: names }) || {}; } catch (e) { return {}; } }
+/* Super Admin "Food Photo Bank" (food_photo_bank). Verified photos always come first; the older shared bank and outside stock photos follow. */
+const fpbHit = r => ({ bank: true, fpb: true, id: r.id, src: "CafeSathi Verified", by: "CafeSathi Verified", lic: "Verified", attr: "CafeSathi Verified", thumb: r.url, full: r.url, data: "", srcUrl: "", dl: "", name: r.name || "", cat: r.cat || "" });
+async function fpbSearch(q) { try { const r = await rpc("fpb_match", { p_q: q }); return Array.isArray(r) ? r.filter(x => x && /^https:\/\//.test(x.url || "")).map(fpbHit) : []; } catch (e) { return []; } }
+const FPB_CAT = [["Beverages", /\b(tea|chai|coffee|latte|shake|juice|lassi|soda|mojito|cooler|smoothie|drink|cola|lemonade|mocktail|espresso|cappuccino|mocha|milk|badam)\b/], ["Desserts / Ice Cream", /(ice ?cream|cake|brownie|pastry|kulfi|gulab|jamun|jalebi|dessert|sundae|waffle|donut|pudding|rasmalai|halwa|falooda|kheer|rabri|cookie|mousse)/], ["Fast Food", /\b(burger|pizza|fries|sandwich|wrap|roll|momo|momos|nugget|hot ?dog|pasta|noodle|noodles|maggi|chowmein|manchurian)\b/], ["Snacks", /\b(samosa|pakora|pakoda|bhaji|chaat|puri|kachori|vada|tikki|nachos|popcorn|chips|sev|bhel|snack|spring|cutlet|dhokla|pav)\b/], ["Main Course", /\b(paneer|biryani|curry|dal|rice|roti|naan|paratha|thali|masala|korma|tikka|butter|chicken|mutton|fish|kofta|pulao|sabzi|egg|rajma|chole)\b/]];
+const guessCat = n => { const s = String(n || "").toLowerCase(); for (const [k, r] of FPB_CAT) if (r.test(s)) return k; return ""; };
+const guessVeg = n => { const s = String(n || "").toLowerCase(); if (/\b(chicken|mutton|fish|egg|eggs|prawn|prawns|keema|kebab|kabab|lamb|seekh|bacon|ham|pork|crab|omelette|omelet)\b/.test(s)) return "n"; if (/\b(paneer|veg|tea|chai|coffee|ice ?cream|cake|shake|juice|lassi|fries|samosa|dal|roti|naan|jalebi|gulab|pasta|pizza|burger|sandwich|momo|momos|noodles|maggi|brownie)\b/.test(s)) return "v"; return ""; };
+const nameFromFile = fn => String(fn || "").replace(/\.[a-z0-9]+$/i, "").replace(/\(\d+\)/g, " ").replace(/[-_.]+/g, " ").replace(/\b(img|image|photo|copy|final|edited|pic|dsc|jpeg|jpg|png|webp)\b/gi, " ").replace(/\b\d{1,8}\b/g, " ").replace(/\s+/g, " ").trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+async function bankSearch(q) {
+  const [v, o] = await Promise.all([fpbSearch(q), rpc("bank_search", { p_q: q }).then(r => (r || []).map(bankHit)).catch(() => [])]);
+  const seen = new Set(), out = []; for (const h of v.concat(o)) { const k = h.thumb || ""; if (!k || seen.has(k)) continue; seen.add(k); out.push(h); } return out;
+}
+async function bankMatchMany(names) {
+  const res = {}, list = [...new Set((names || []).map(x => String(x || "").trim()).filter(Boolean))].slice(0, 200); let i = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (i < list.length) { const n = list[i++]; const v = await fpbSearch(n); const k = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); const h = v.find(x => k(x.name) === k(n)) || v.find(x => k(n).includes(k(x.name)) || k(x.name).includes(k(n))); if (h) res[n] = { id: h.id, url: h.full, data: "", fpb: 1, name: h.name, cat: h.cat }; } }));
+  const rest = list.filter(n => !res[n]); if (rest.length) { try { Object.assign(res, await rpc("bank_match", { p_names: rest }) || {}); } catch (e) {} }
+  return res;
+}
 async function bankPick(h) {
   let blob;
   if (h.data) blob = await (await fetch(h.data)).blob();
   else { const r = await fetch(h.full, { cache: "force-cache" }); if (!r.ok) throw new Error("photo_net:http" + r.status); blob = await r.blob(); }
   let data; try { data = await shrink(blob, 720, 540, 95000, false); } catch (e) { throw new Error("photo_img"); }
-  rpc("bank_used", { p_id: h.id }).catch(() => {}); unsplashDl(h.dl);
+  if (!h.fpb) rpc("bank_used", { p_id: h.id }).catch(() => {}); unsplashDl(h.dl);
   return { photo: data, pc: ("Photo: " + (h.attr || h.by || "CafeSathi photo bank")).slice(0, 160), pu: /^https:\/\//.test(h.srcUrl || "") ? h.srcUrl.slice(0, 300) : "" };
 }
 async function bankAddLink(name, cat, url) { const r = await rpc("bank_add", { p_name: name, p_cat: cat || "", p_url: url }); if (r && r.error) throw new Error(r.error); return r; }
@@ -2864,7 +2895,7 @@ async function customerView(slug, tbl, qk) {
     return `${heroHtml()}<div class="pad">${hs}${tbl2}${stampCard()}${qt}${dm() && tabd && tabd.exists ? `<div class="card" data-act="tab" data-t="mytab" style="cursor:pointer"><div class="row nw"><b class="sp">My Running Tab</b><b>${rs(tabd.total)}</b></div><div class="xs mut">Unpaid. Tap to view, pay or add more.</div></div>` : ""}</div>${catGrid()}${liveStrip()}${usualCard()}${offersBlock()}${adsHtml()}`;
   }
 
-  function comboCat(c, L) {
+  function comboCat(c, L, one) {
     const body = L.length ? L.map(m => { const parts = (m.parts || []).map(x => { const it = byId(x.id); return it ? esc(it.name) + (x.q > 1 ? " × " + x.q : "") : ""; }).filter(Boolean); const sv = Math.max(0, (m.mrp || 0) - m.price); const n = qtyOf(m.id);
       return `<div class="card cbo"><div class="row nw"><b class="sp" style="font-size:16px">${vdot(m)}${esc(m.name)}</b>${sv ? `<span class="tag ok">Save ${rs(sv)}</span>` : ""}</div>
         <div class="xs mut" style="margin:4px 0">Includes: ${parts.join(" + ")}</div>${photoOf(m) ? `<div class="big-ph" style="height:110px;margin:6px 0">${pic(m)}</div>` : ""}
@@ -2892,7 +2923,7 @@ async function customerView(slug, tbl, qk) {
     if (!menu.length && (s || vf)) return `<p class="mut ctr" style="padding:30px 16px">${s || vf ? "No dishes match your search." : "The menu is empty for now."}</p>`;
     let cs = [...new Set(menu.map(m => m.cat || "Menu"))].filter(x => x !== "Combo Offers"); if (!s && !vf) cs = cmbOn().length ? ["Combo Offers"].concat(cs) : cs; else if (menu.some(m => m.combo)) cs = ["Combo Offers"].concat(cs);
     const one = !s && !vf && mcat; if (one) cs = cs.filter(x => x === mcat);
-    return cs.map((c, ci2) => c === "Combo Offers" ? comboCat(c, menu.filter(m => m.combo)) : `<div class="cat" id="cat-${cats().indexOf(c)}"><h2 class="pad" style="margin-top:20px">${esc(c)}</h2>${menu.filter(m => (m.cat || "Menu") === c).map((m, i) => {
+    return cs.map((c, ci2) => c === "Combo Offers" ? comboCat(c, menu.filter(m => m.combo), one) : `<div class="cat" id="cat-${cats().indexOf(c)}"><h2 class="pad" style="margin-top:20px">${esc(c)}</h2>${menu.filter(m => (m.cat || "Menu") === c).map((m, i) => {
       const n = qtyOf(m.id); const cust = (m.opts && m.opts.length) || prefsOf(m).length;
       return `<div class="it ${photoOf(m) ? "big" : ""} ${m.off ? "off" : ""}" style="animation-delay:${Math.min(i, 6) * 40}ms" ${m.off ? "" : `data-act="open" data-id="${esc(m.id)}"`}>
         ${photoOf(m) ? `<div class="bp">${pic(m)}${m.off ? '<span class="unv">Unavailable</span>' : ""}</div>` : `<div class="ph">${pic(m)}</div>`}
@@ -5299,13 +5330,18 @@ async function staffView(slug, kitLogin) {
   /* ---------- menu: sold-out + (owner) full editor ---------- */
 
   /* ---------- Phase 5C: combo offers ---------- */
+  function cbListHtml(base) {
+    const qq = cb.q.trim().toLowerCase(), L = base.filter(m => !qq || (m.name + " " + (m.cat || "")).toLowerCase().includes(qq)).slice(0, 60);
+    if (!L.length) return '<div class="xs mut" style="padding:10px 0">No items match. Clear the search to see all items.</div>';
+    return L.map(m => { const n = cb.cart[m.id] || 0; return `<div class="row nw cbr ${n ? "on" : ""}" style="padding:8px 0;border-bottom:1px solid var(--bd)"><button class="cbk ${n ? "on" : ""}" data-act="${n ? "cbdel1" : "cbinc"}" data-id="${esc(m.id)}" aria-label="${n ? "Remove" : "Add"} ${esc(m.name)}">${n ? li("check") : ""}</button><div class="sp"><b>${esc(m.name)}</b> <span class="xs mut">${rs(m.price)}</span></div>${n ? `<div class="stp"><button data-act="cbdec" data-id="${esc(m.id)}">\u2212</button><b>${n}</b><button data-act="cbinc" data-id="${esc(m.id)}">+</button></div>` : ""}</div>`; }).join("");
+  }
   function comboCard() {
     if (!can("menu_edit") || role === "kitchen") return "";
     const combos = (d.menu || []).filter(m => m.combo), base = (d.menu || []).filter(m => !m.combo && !m.off && !(m.opts || []).some(g => g.req));
     const sum = Object.keys(cb.cart).reduce((a, id) => { const m = menuById(id); return a + (m ? m.price * cb.cart[id] : 0); }, 0);
     const parts = Object.keys(cb.cart).reduce((a, id) => a + cb.cart[id], 0);
     const builder = cb.open ? `<div class="card flat" style="margin-top:8px"><label>Combo name</label><input data-in="cbn" maxlength="40" placeholder="e.g. Burger + Fries + Cold Coffee" value="${esc(cb.name)}"><label>Pick 2 or more items</label><input data-in="cbq" placeholder="Search items" value="${esc(cb.q)}">
-      <div style="max-height:220px;overflow:auto">${base.filter(m => !cb.q.trim() || m.name.toLowerCase().includes(cb.q.trim().toLowerCase())).slice(0, 40).map(m => { const n = cb.cart[m.id] || 0; return `<div class="row nw" style="padding:5px 0;border-bottom:1px solid var(--bd)"><div class="sp"><b>${esc(m.name)}</b> <span class="xs mut">${rs(m.price)}</span></div>${n ? `<div class="stp"><button data-act="cbdec" data-id="${esc(m.id)}">−</button><b>${n}</b><button data-act="cbinc" data-id="${esc(m.id)}">+</button></div>` : `<button class="s" data-act="cbinc" data-id="${esc(m.id)}">Add</button>`}</div>`; }).join("")}</div>
+      <div id="cblist" style="max-height:240px;overflow:auto">${cbListHtml(base)}</div>
       <div class="xs mut" style="margin-top:6px">Separately these cost ${rs(sum)} (${parts} items).</div><label>Special combo price</label><input data-in="cbp" inputmode="numeric" maxlength="6" placeholder="e.g. 299" value="${esc(cb.price)}">${cb.price && sum > +cb.price ? `<div class="good xs b">Customers save ${rs(sum - +cb.price)}</div>` : ""}
       <div class="xs mut">To add a photo, use Edit menu on the item list after saving. Until then the first item's photo is shown.</div>${cb.err ? `<div class="err">${esc(cb.err)}</div>` : ""}<div class="row" style="margin-top:8px"><button class="s sec" data-act="cbclose">Cancel</button><button class="blk sp" data-act="cbsave" style="margin:0">Save Combo</button></div></div>` : "";
     return `<div class="mm-cb"><div class="mm-cbt"><b>Food Combo Offers</b><span>Bundle items at a special price</span></div><button data-act="cbnew">+ Create Combo Offer</button></div><div class="card" style="margin-top:8px">${builder}
@@ -5625,6 +5661,7 @@ async function staffView(slug, kitLogin) {
     gdsave: async () => { try { const m = app.querySelector("#gd-m").value, rr = +app.querySelector("#gd-r").value || 50; const r = await rpc("owner_guard_save", { p_slug: slug, p_pin: pin, p_guard: m, p_m: rr }); if (r.error) throw new Error(r.error); exMsg = " Saved"; } catch (e) { exMsg = msg(e); } await load(); drawBody(); },
     cbnew: () => { cb = { open: true, id: "", name: "", price: "", cart: {}, q: "", err: "" }; drawBody(); },
     cbclose: () => { cb.open = false; drawBody(); },
+    cbdel1: b => { delete cb.cart[b.dataset.id]; drawBody(); },
     cbinc: b => { cb.cart[b.dataset.id] = Math.min(10, (cb.cart[b.dataset.id] || 0) + 1); drawBody(); },
     cbdec: b => { const n = (cb.cart[b.dataset.id] || 0) - 1; if (n <= 0) delete cb.cart[b.dataset.id]; else cb.cart[b.dataset.id] = n; drawBody(); },
     cbsave: async () => { const items = Object.keys(cb.cart).map(id => ({ id, q: cb.cart[id] })); if (!cb.name.trim()) { cb.err = "Enter a combo name."; drawBody(); return; } if (items.length < 2) { cb.err = "Pick at least 2 items."; drawBody(); return; } if (!/^[0-9]{1,6}$/.test(cb.price) || +cb.price < 1) { cb.err = "Enter the combo price."; drawBody(); return; } try { await rpc("owner_combo_save", { p_slug: slug, p_pin: pin, p_id: cb.id, p_name: cb.name.trim(), p_items: items, p_price: +cb.price, p_on: true }); cb.open = false; toast("Combo saved"); await load(); } catch (e) { cb.err = /combo_min2/.test(String(e.message)) ? "Pick at least 2 items." : msg(e); drawBody(); } },
@@ -5743,7 +5780,7 @@ async function staffView(slug, kitLogin) {
       drawBody(); },
     clearpin: () => {},
   };
-  const I = { osq: t => { osq = t.value; const e = app.querySelector("#olist"); if (e) e.innerHTML = olistFn(); }, stdn: t => { stDelTxt = t.value; }, payoid: t => { if (payFor) payFor.oid = t.value.toUpperCase(); }, tpo: t => { tabUi.oid = t.value.toUpperCase(); }, cbn: t => { cb.name = t.value; }, cbq: t => { cb.q = t.value; }, cbp: t => { cb.price = t.value.replace(/\D/g, "").slice(0, 6); t.value = cb.price; }, tsp: t => { tabUi.spin = t.value.replace(/\D/g, "").slice(0, 4); t.value = tabUi.spin; }, tnp: t => { tabUi.np = t.value.replace(/\D/g, "").slice(0, 4); t.value = tabUi.np; }, tph: t => { tabUi.ph = t.value.replace(/\D/g, "").slice(0, 10); t.value = tabUi.ph; }, ttb: t => { tabUi.tb = t.value.replace(/\D/g, "").slice(0, 2); t.value = tabUi.tb; }, tnm: t => { tabUi.nm = t.value; }, tq: t => { tabUi.q = t.value; }, ks: t => { kq = t.value; const e = app.querySelector("#kslist"); if (e) { const x = document.createElement("div"); x.innerHTML = stockHtml(); e.innerHTML = x.querySelector("#kslist").innerHTML; } }, rn: t => { rl[+t.dataset.i].n = t.value; }, rd: t => { rl[+t.dataset.i].d = t.value; }, rw: t => { rl[+t.dataset.i].reward = t.value; }, ro: t => { rl[+t.dataset.i].on = t.checked; }, dn: t => { dl[+t.dataset.i].name = t.value; }, dp: t => { dl[+t.dataset.i].pct = t.value; }, df: t => { dl[+t.dataset.i].from = t.value; }, dt: t => { dl[+t.dataset.i].to = t.value; }, don: t => { dl[+t.dataset.i].on = t.checked; }, vno: t => { vr = Object.assign(vr || {}, { no: t.value }); }, vcode: t => { vr = Object.assign(vr || {}, { code: t.value }); }, payref: t => { if (payFor) payFor.ref = t.value; }, q: t => { q = t.value; armed = null; rbills(); }, mq: t => { mq = t.value; const l = app.querySelector("#mlist"); if (l) l.innerHTML = mlist((d.menu || []).filter(m => m.name.toLowerCase().includes(mq.trim().toLowerCase()))); } };
+  const I = { osq: t => { osq = t.value; const e = app.querySelector("#olist"); if (e) e.innerHTML = olistFn(); }, stdn: t => { stDelTxt = t.value; }, payoid: t => { if (payFor) payFor.oid = t.value.toUpperCase(); }, tpo: t => { tabUi.oid = t.value.toUpperCase(); }, cbn: t => { cb.name = t.value; }, cbq: t => { cb.q = t.value; const e = app.querySelector("#cblist"); if (e) e.innerHTML = cbListHtml((d.menu || []).filter(m => !m.combo && !m.off && !(m.opts || []).some(g => g.req))); }, cbp: t => { cb.price = t.value.replace(/\D/g, "").slice(0, 6); t.value = cb.price; }, tsp: t => { tabUi.spin = t.value.replace(/\D/g, "").slice(0, 4); t.value = tabUi.spin; }, tnp: t => { tabUi.np = t.value.replace(/\D/g, "").slice(0, 4); t.value = tabUi.np; }, tph: t => { tabUi.ph = t.value.replace(/\D/g, "").slice(0, 10); t.value = tabUi.ph; }, ttb: t => { tabUi.tb = t.value.replace(/\D/g, "").slice(0, 2); t.value = tabUi.tb; }, tnm: t => { tabUi.nm = t.value; }, tq: t => { tabUi.q = t.value; }, ks: t => { kq = t.value; const e = app.querySelector("#kslist"); if (e) { const x = document.createElement("div"); x.innerHTML = stockHtml(); e.innerHTML = x.querySelector("#kslist").innerHTML; } }, rn: t => { rl[+t.dataset.i].n = t.value; }, rd: t => { rl[+t.dataset.i].d = t.value; }, rw: t => { rl[+t.dataset.i].reward = t.value; }, ro: t => { rl[+t.dataset.i].on = t.checked; }, dn: t => { dl[+t.dataset.i].name = t.value; }, dp: t => { dl[+t.dataset.i].pct = t.value; }, df: t => { dl[+t.dataset.i].from = t.value; }, dt: t => { dl[+t.dataset.i].to = t.value; }, don: t => { dl[+t.dataset.i].on = t.checked; }, vno: t => { vr = Object.assign(vr || {}, { no: t.value }); }, vcode: t => { vr = Object.assign(vr || {}, { code: t.value }); }, payref: t => { if (payFor) payFor.ref = t.value; }, q: t => { q = t.value; armed = null; rbills(); }, mq: t => { mq = t.value; const l = app.querySelector("#mlist"); if (l) l.innerHTML = mlist((d.menu || []).filter(m => m.name.toLowerCase().includes(mq.trim().toLowerCase()))); } };
   function rbills() { const el = app.querySelector("#bills"); if (el) el.innerHTML = billsHtml(); else drawBody(); }
   function drawBodyKeepEditor() { const e = edit; drawBody(); toast(e.err); }
 
